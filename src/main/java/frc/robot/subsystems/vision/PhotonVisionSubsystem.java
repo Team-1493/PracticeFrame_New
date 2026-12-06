@@ -102,7 +102,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
             Rotation2d.fromDegrees(100)
         );
 
-        cameraProp.setCalibError(0.25, 0.08);
+        cameraProp.setCalibError(0.0, 0.0);
         cameraProp.setFPS(60);
         cameraProp.setAvgLatencyMs(35);
         cameraProp.setLatencyStdDevMs(5);

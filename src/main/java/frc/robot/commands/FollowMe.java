@@ -22,6 +22,7 @@ public class FollowMe extends Command {
     
     private final double DISTANCE = 1.0;
     private final double MAX_SPEED = 0.5;
+    private final double MAX_ROT = 3;
 
     private final PIDController forwardPID = new PIDController(
         ConstantValues.FollowerConstants.FORWARD_KP,
@@ -33,14 +34,10 @@ public class FollowMe extends Command {
         ConstantValues.FollowerConstants.STRAFE_KI,
         ConstantValues.FollowerConstants.STRAFE_KD
     );
-    private final ProfiledPIDController yawPID = new ProfiledPIDController(
+    private final PIDController yawPID = new PIDController(
         ConstantValues.FollowerConstants.YAW_KP,
         ConstantValues.FollowerConstants.YAW_KI,
-        ConstantValues.FollowerConstants.YAW_KD,
-        new TrapezoidProfile.Constraints(
-            ConstantValues.FollowerConstants.YAW_TRAPEZOIDAL_MAX_VEL,
-            ConstantValues.FollowerConstants.YAW_TRAPEZOIDAL_MAX_ACC
-        )
+        ConstantValues.FollowerConstants.YAW_KD
     );
 
     private final SwerveRequest.RobotCentric driveRequest = new SwerveRequest.RobotCentric();
@@ -56,9 +53,9 @@ public class FollowMe extends Command {
     }
     @Override
     public void initialize() {
-        double currentYawP = SmartDashboard.getNumber("Follower YawKP", ConstantValues.FollowerConstants.FORWARD_KP);
-        double currentYawI = SmartDashboard.getNumber("Follower YawKI", ConstantValues.FollowerConstants.FORWARD_KI);
-        double currentYawD = SmartDashboard.getNumber("Follower YawPD", ConstantValues.FollowerConstants.FORWARD_KD);
+        double currentYawP = SmartDashboard.getNumber("Follower YawKP", ConstantValues.FollowerConstants.YAW_KP);
+        double currentYawI = SmartDashboard.getNumber("Follower YawKI", ConstantValues.FollowerConstants.YAW_KI);
+        double currentYawD = SmartDashboard.getNumber("Follower YawKD", ConstantValues.FollowerConstants.YAW_KD);
         yawPID.setP(currentYawP);
         yawPID.setI(currentYawI);
         yawPID.setD(currentYawD);
@@ -75,11 +72,14 @@ public class FollowMe extends Command {
 
         double forwardDist = trans.getX();
         double strafeDist = trans.getY();
-        double yaw = Math.atan2(forwardDist, -strafeDist);
+        //double yaw = Math.atan2(strafeDist, forwardDist);
+        double yaw = Math.toRadians(trackedTarget.getYaw());
+        double yawError = MathUtil.angleModulus(yaw - Math.PI);
         System.out.println(forwardDist+"  "+strafeDist+"  "+yaw);
         double forward = forwardPID.calculate(forwardDist, DISTANCE);
         double strafe = strafePID.calculate(strafeDist, 0.0);
-        double rotation = yawPID.calculate(yaw, 0.0);
+        double rotation = yawPID.calculate(-yawError, 0.0);
+        rotation = MathUtil.clamp(rotation, -MAX_ROT, MAX_ROT);
         forward = MathUtil.clamp(forward, -MAX_SPEED, MAX_SPEED);
         strafe = MathUtil.clamp(strafe, -MAX_SPEED, MAX_SPEED);
 
@@ -93,7 +93,7 @@ public class FollowMe extends Command {
             driveRequest
             .withVelocityX(0)
             .withVelocityY(0)
-            .withRotationalRate(-output[2])
+            .withRotationalRate(output[2])
         );
         SmartDashboard.putNumber("yaw error", yawError);
     }
@@ -107,7 +107,7 @@ public class FollowMe extends Command {
         forwardPID.reset();
         strafePID.reset();
         yawPID.reset(
-            new TrapezoidProfile.State(0.0, 0.0)
+            // new TrapezoidProfile.State(0.0, 0.0)
         );
     }   
     public boolean isFinished() {
