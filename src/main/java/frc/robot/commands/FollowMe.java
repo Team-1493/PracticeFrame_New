@@ -21,7 +21,7 @@ public class FollowMe extends Command {
     private final PhotonVisionSubsystem vision;
     
     private final double DISTANCE = 1.0;
-    private final double MAX_SPEED = 0.5;
+    private final double MAX_SPEED = 20;
     private final double MAX_ROT = 3;
 
     private final PIDController forwardPID = new PIDController(
@@ -53,6 +53,18 @@ public class FollowMe extends Command {
     }
     @Override
     public void initialize() {
+        double currentForwardP = SmartDashboard.getNumber("Follower ForwardKP", ConstantValues.FollowerConstants.FORWARD_KP);
+        double currentForwardI = SmartDashboard.getNumber("Follower ForwardKI", ConstantValues.FollowerConstants.FORWARD_KI);
+        double currentForwardD = SmartDashboard.getNumber("Follower ForwardKD", ConstantValues.FollowerConstants.FORWARD_KD);
+        forwardPID.setP(currentForwardP);
+        forwardPID.setI(currentForwardI);
+        forwardPID.setD(currentForwardD);
+        double currentStrafeP = SmartDashboard.getNumber("Follower StrafeKP", ConstantValues.FollowerConstants.STRAFE_KP);
+        double currentStrafeI = SmartDashboard.getNumber("Follower StrafeKI", ConstantValues.FollowerConstants.STRAFE_KI);
+        double currentStrafeD = SmartDashboard.getNumber("Follower StrafeKD", ConstantValues.FollowerConstants.STRAFE_KD);
+        strafePID.setP(currentStrafeP);
+        strafePID.setI(currentStrafeI);
+        strafePID.setD(currentStrafeD);
         double currentYawP = SmartDashboard.getNumber("Follower YawKP", ConstantValues.FollowerConstants.YAW_KP);
         double currentYawI = SmartDashboard.getNumber("Follower YawKI", ConstantValues.FollowerConstants.YAW_KI);
         double currentYawD = SmartDashboard.getNumber("Follower YawKD", ConstantValues.FollowerConstants.YAW_KD);
@@ -72,13 +84,12 @@ public class FollowMe extends Command {
 
         double forwardDist = trans.getX();
         double strafeDist = trans.getY();
-        //double yaw = Math.atan2(strafeDist, forwardDist);
-        double yaw = Math.toRadians(trackedTarget.getYaw());
-        double yawError = MathUtil.angleModulus(yaw - Math.PI);
-        System.out.println(forwardDist+"  "+strafeDist+"  "+yaw);
-        double forward = forwardPID.calculate(forwardDist, DISTANCE);
+        double yaw = -Math.atan2(strafeDist, forwardDist);
+        // double yaw = Math.toRadians(trackedTarget.getYaw());
+        double forward = -forwardPID.calculate(forwardDist, DISTANCE);
         double strafe = strafePID.calculate(strafeDist, 0.0);
-        double rotation = yawPID.calculate(-yawError, 0.0);
+        double rotation = yawPID.calculate(yaw, 0.0);
+        System.out.println(forwardDist+"  "+strafeDist+"  "+yaw+" "+rotation);
         rotation = MathUtil.clamp(rotation, -MAX_ROT, MAX_ROT);
         forward = MathUtil.clamp(forward, -MAX_SPEED, MAX_SPEED);
         strafe = MathUtil.clamp(strafe, -MAX_SPEED, MAX_SPEED);
@@ -88,13 +99,15 @@ public class FollowMe extends Command {
     @Override
     public void execute() {
         double[] output = calculate();
+        double strafeError = strafePID.getPositionError();
         double yawError = yawPID.getPositionError();
         drivetrain.setControl(
             driveRequest
-            .withVelocityX(0)
-            .withVelocityY(0)
-            .withRotationalRate(output[2])
+            .withVelocityX(output[0])
+            .withVelocityY(output[1])
+            .withRotationalRate(-output[2])
         );
+        SmartDashboard.putNumber("strafe error", strafeError);
         SmartDashboard.putNumber("yaw error", yawError);
     }
     public void end(boolean interrupted) {

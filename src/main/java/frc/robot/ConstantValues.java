@@ -121,15 +121,15 @@ public class ConstantValues {
     }
 
     public static class FollowerConstants {
-        public static double FORWARD_KP = 0.5;
-        public static double FORWARD_KD = 0.0;
+        public static double FORWARD_KP = 20;
+        public static double FORWARD_KD = 0.4;
         public static double FORWARD_KI = 0.0;
 
         public static double STRAFE_KP = 0.5;
         public static double STRAFE_KD = 0.0;
         public static double STRAFE_KI = 0.0;
 
-        public static double YAW_KP = 2.0;
+        public static double YAW_KP = 10;
         public static double YAW_KD = 0.2;
         public static double YAW_KI = 0.0;
         public static double YAW_TRAPEZOIDAL_MAX_VEL = 2.0;
