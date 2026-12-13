@@ -4,7 +4,9 @@ package frc.robot.subsystems.vision;
 import java.util.List;
 import java.util.Optional;
 
+import org.photonvision.EstimatedRobotPose;
 import org.photonvision.PhotonCamera;
+import org.photonvision.PhotonPoseEstimator;
 import org.photonvision.estimation.TargetModel;
 import org.photonvision.simulation.PhotonCameraSim;
 import org.photonvision.simulation.SimCameraProperties;
@@ -14,14 +16,20 @@ import org.photonvision.targeting.PhotonTrackedTarget;
 
 import edu.wpi.first.apriltag.AprilTag;
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
+import edu.wpi.first.math.Matrix;
+import edu.wpi.first.math.VecBuilder;
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
+import edu.wpi.first.math.numbers.N1;
+import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-
+import frc.robot.ConstantValues;
+import frc.robot.Robot;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 public class PhotonVisionSubsystem extends SubsystemBase {
@@ -39,6 +47,10 @@ public class PhotonVisionSubsystem extends SubsystemBase {
 
     private double timestamp = 0;
     private double targetNum = 0;
+    
+    private PhotonPoseEstimator pe;
+    private Matrix<N3, N1> curStdDevs;
+    private final EstimateConsumer estConsumer;
 
     // ==========================================
     // APRILTAG SIMULATION
@@ -68,9 +80,19 @@ public class PhotonVisionSubsystem extends SubsystemBase {
             new Translation3d(0, 0, 0),
             new Rotation3d(0, 0, 0)
         );
-
+    public Transform3d REAR_TO_CAM = 
+        new Transform3d(
+            new Translation3d(-0.07, 0.14, 0.7652),
+            new Rotation3d(0, Math.toRadians(23), Math.PI)
+        );
+    public Transform3d FRONT_TO_CAN = 
+        new Transform3d(
+            new Translation3d(-0.11, 0.0, 0.7652),
+            new Rotation3d(0, Math.toRadians(23), 0)
+        );
+    
     // ==========================================
-    // TARGET SELECTION
+    // TARGET SELECTION 
     // ==========================================
 
     public enum targetType {
@@ -87,11 +109,11 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     // ==========================================
 
     public PhotonVisionSubsystem(
-        CommandSwerveDrivetrain m_drivetrain
+        CommandSwerveDrivetrain m_drivetrain,
+        EstimateConsumer estConsumer
     ) {
-
         drivetrain = m_drivetrain;
-
+        this.estConsumer = estConsumer;
         // Camera simulation properties
         SimCameraProperties cameraProp =
             new SimCameraProperties();
@@ -120,6 +142,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
 
         frontCameraSim.enableRawStream(true);
         frontCameraSim.enableProcessedStream(true);
+        pe = new PhotonPoseEstimator(kTagLayout, FRONT_TO_CAN);
     }
 
     // ==========================================
@@ -149,10 +172,6 @@ public class PhotonVisionSubsystem extends SubsystemBase {
             .map(PhotonTrackedTarget::getYaw)
             .orElse(0.0);
     }
-
-    // ==========================================
-    // REAR CAMERA
-    // ==========================================
 
     public Optional<PhotonTrackedTarget> getRearTarget() {
 
@@ -198,7 +217,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
 
         PhotonPipelineResult result =
             camera.getLatestResult();
-
+        
         SmartDashboard.putNumberArray(
             camera.getName() + "/Detected IDs",
             result.getTargets().stream()
@@ -280,10 +299,6 @@ public class PhotonVisionSubsystem extends SubsystemBase {
         return Optional.ofNullable(returnTarget);
     }
 
-    // ==========================================
-    // SMARTDASHBOARD
-    // ==========================================
-
     public void printTarget(PhotonTrackedTarget target) {
 
         if (target != null) {
@@ -322,55 +337,63 @@ public class PhotonVisionSubsystem extends SubsystemBase {
             SmartDashboard.putNumber("Target Pose Ambiguity", 999);
         }
     }
+    private void updateEstimationStdDevs(
+            Optional<EstimatedRobotPose> estimatedPose, List<PhotonTrackedTarget> targets){
+        if (estimatedPose.isEmpty()) {
+            curStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+        } else {
+            var estStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+            int numTags = 0;
+            double avgDist = 0;
 
-    // ==========================================
-    // APRILTAG FIELD INFORMATION
-    // ==========================================
+            for (var tgt : targets) {
+                var tagPose = pe.getFieldTags().getTagPose(tgt.getFiducialId());
+                if (tagPose.isEmpty()) continue;
+                numTags++;
+                avgDist += 
+                    tagPose.get()
+                        .toPose2d()
+                        .getTranslation()
+                        .getDistance(
+                            estimatedPose
+                                .get()
+                                .estimatedPose
+                                .toPose2d()
+                                .getTranslation());
+            }
+            if (numTags == 0) {
+                curStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+            } else {
+                avgDist /= numTags;
+                if (numTags > 1) estStdDevs = ConstantValues.LimelightConstants.kMultiTagStdDevs;
+                if (numTags == 1 && avgDist > 4)
+                    estStdDevs = 
+                        VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
+                else estStdDevs = estStdDevs.times(1 + (avgDist * avgDist / 30));
+                curStdDevs = estStdDevs; 
+            }
 
-    public double getTagAngle(int id) {
-
-        double angle = kTagLayout.getTagPose(id)
-            .map(pose -> pose.getRotation().getZ())
-            .orElse(0.0);
-
-        SmartDashboard.putNumber("Target rot", angle);
-
-        return angle;
+        }
     }
-
-    public double getTagHeight(int id) {
-
-        return kTagLayout.getTagPose(id)
-            .map(Pose3d::getZ)
-            .orElse(0.0);
+    public Matrix<N3, N1> getEstimationStdDevs() {
+        return curStdDevs;
     }
-
-    public double getTagX(int id) {
-
-        double x = kTagLayout.getTagPose(id)
-            .map(Pose3d::getX)
-            .orElse(0.0);
-
-        SmartDashboard.putNumber("Tag X", x);
-
-        return x;
+    public void periodic() {
+        Optional<EstimatedRobotPose> visionEst = Optional.empty();
+        for (var result : frontCamera.getAllUnreadResults()) {
+            visionEst = pe.estimateCoprocMultiTagPose(result);
+            if (visionEst.isEmpty()) {
+                visionEst = pe.estimateLowestAmbiguityPose(result);
+            }
+            updateEstimationStdDevs(visionEst, result.getTargets());
+            visionEst.ifPresent(
+                est -> {
+                    var estStdDevs = getEstimationStdDevs();
+                    estConsumer.accept(
+                        est.estimatedPose.toPose2d(), est.timestampSeconds, estStdDevs);
+            });
+        }
     }
-
-    public double getTagY(int id) {
-
-        double y = kTagLayout.getTagPose(id)
-            .map(Pose3d::getY)
-            .orElse(0.0);
-
-        SmartDashboard.putNumber("Tag Y", y);
-
-        return y;
-    }
-
-    // ==========================================
-    // SIMULATION PERIODIC
-    // ==========================================
-
     @Override
     public void simulationPeriodic() {
 
@@ -380,5 +403,9 @@ public class PhotonVisionSubsystem extends SubsystemBase {
                 drivetrain.getState().Pose
             );
         }
+    }
+    @FunctionalInterface
+    public static interface EstimateConsumer {
+        public void accept(Pose2d pose, double timestamp, Matrix<N3, N1> estimationStdDevs);
     }
 }

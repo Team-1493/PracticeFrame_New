@@ -2,6 +2,10 @@ package frc.robot;
 
 import com.ctre.phoenix6.controls.Follower;
 
+import edu.wpi.first.math.Matrix;
+import edu.wpi.first.math.VecBuilder;
+import edu.wpi.first.math.numbers.N1;
+import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 
 public class ConstantValues {
@@ -59,7 +63,8 @@ public class ConstantValues {
             CAM_THETA_Y_OFFSET[1] = 23.0;
             CAM_THETA_Z_OFFSET[1] = 180.0;
         }
-
+        public static Matrix<N3, N1> kSingleTagStdDevs = VecBuilder.fill(4, 4, 9999999);
+        public static Matrix<N3, N1> kMultiTagStdDevs = VecBuilder.fill(0.5, 0.5, 9999999);
         public static double STD_DEV_COEFF_XY = 0.1;
         public static double STD_DEV_COEFF_THETA = 999;
         public static double CAMERA_CUTOFF_DISTANCE_1 = 2;
