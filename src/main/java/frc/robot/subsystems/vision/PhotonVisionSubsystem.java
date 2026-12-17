@@ -26,6 +26,7 @@ import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
+import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.ConstantValues;
@@ -38,7 +39,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     // CAMERAS
     // ==========================================
 
-    private final PhotonCamera frontCamera = new PhotonCamera("a");
+    private final PhotonCamera frontCamera = new PhotonCamera("OV9782_2");
     private final PhotonCamera rearCamera = new PhotonCamera("b");
 
     private PhotonCameraSim frontCameraSim;
@@ -57,17 +58,23 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     // ==========================================
 
     public static final AprilTag oneTag = new AprilTag(
-        1,
+        20,
         new Pose3d(
-            4.0,
-            4.0,
-            1.0,
-            new Rotation3d(0.0, 0.0, Math.PI)
-        )
-    );
+            4,
+            4,
+            Units.inchesToMeters(44),
+            new Rotation3d(0.0, 0.0, Math.PI)));
+
+    public static final AprilTag twoTag = new AprilTag(
+        19,
+        new Pose3d(
+            4,4+Units.inchesToMeters(14),
+            Units.inchesToMeters(44),
+            new Rotation3d(0.0, 0.0, Math.PI)));            
+
 
     public static final AprilTagFieldLayout kTagLayout =
-        new AprilTagFieldLayout(List.of(oneTag), 16.54, 8.07);
+        new AprilTagFieldLayout(List.of(oneTag,twoTag), 16.54, 8.07);
 
     private final VisionSystemSim visionSim =
         new VisionSystemSim("main");
@@ -83,12 +90,12 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     public Transform3d REAR_TO_CAM = 
         new Transform3d(
             new Translation3d(-0.07, 0.14, 0.7652),
-            new Rotation3d(0, Math.toRadians(23), Math.PI)
+            new Rotation3d(0, Math.toRadians(-23), Math.PI)
         );
     public Transform3d FRONT_TO_CAN = 
         new Transform3d(
-            new Translation3d(-0.11, 0.0, 0.7652),
-            new Rotation3d(0, Math.toRadians(23), 0)
+            new Translation3d(-0.17, 0.0,Units.inchesToMeters(0)),
+            new Rotation3d(0, Math.toRadians(0), 0)
         );
     
     // ==========================================
@@ -112,6 +119,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
         CommandSwerveDrivetrain m_drivetrain,
         EstimateConsumer estConsumer
     ) {
+        
         drivetrain = m_drivetrain;
         this.estConsumer = estConsumer;
         // Camera simulation properties
@@ -131,11 +139,11 @@ public class PhotonVisionSubsystem extends SubsystemBase {
 
         // Simulate front camera
         frontCameraSim =
-            new PhotonCameraSim(frontCamera, cameraProp);
+            new PhotonCameraSim(frontCamera, cameraProp,kTagLayout);
 
         visionSim.addCamera(
             frontCameraSim,
-            ROBOT_TO_CAMERA
+            FRONT_TO_CAN
         );
 
         visionSim.addAprilTags(kTagLayout);
@@ -143,6 +151,9 @@ public class PhotonVisionSubsystem extends SubsystemBase {
         frontCameraSim.enableRawStream(true);
         frontCameraSim.enableProcessedStream(true);
         pe = new PhotonPoseEstimator(kTagLayout, FRONT_TO_CAN);
+        pe.setFieldTags(kTagLayout);
+        pe.setRobotToCameraTransform(FRONT_TO_CAN);
+    
     }
 
     // ==========================================
@@ -391,7 +402,46 @@ public class PhotonVisionSubsystem extends SubsystemBase {
                     var estStdDevs = getEstimationStdDevs();
                     estConsumer.accept(
                         est.estimatedPose.toPose2d(), est.timestampSeconds, estStdDevs);
-            });
+
+                Pose2d estPose2d = est.estimatedPose.toPose2d();  
+                SmartDashboard.putNumber(
+                    "Vision/PV Pose X",
+                    estPose2d.getX()
+                );
+
+                SmartDashboard.putNumber(
+                    "Vision/PV Pose Y",
+                    estPose2d.getY()
+                );
+
+                SmartDashboard.putNumber(
+                    "Vision/PV Pose Theta",
+                    estPose2d.getRotation().getDegrees()
+                );                
+
+                SmartDashboard.putNumber(
+                    "Vision/PV X Error",
+                    estPose2d.getX() - drivetrain.getState().Pose.getX()
+                );
+
+                SmartDashboard.putNumber(
+                    "Vision/PV X StdDev",
+                    estStdDevs.get(0, 0)
+                );
+
+                SmartDashboard.putNumber(
+                    "Vision/PV Rot StdDev",
+                    estStdDevs.get(2, 0)
+                );
+
+                }
+            
+
+            
+            );
+
+            
+
         }
     }
     @Override
@@ -408,4 +458,14 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     public static interface EstimateConsumer {
         public void accept(Pose2d pose, double timestamp, Matrix<N3, N1> estimationStdDevs);
     }
+
+    public Pose2d getTagPose(int index){
+        int num = kTagLayout.getTags().size();
+        for (AprilTag tags:kTagLayout.getTags()){
+            if (tags.ID == index)
+                return tags.pose.toPose2d();
+            }
+        return null;    
+    }
+
 }

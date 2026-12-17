@@ -9,8 +9,10 @@ import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.controller.ProfiledPIDController;
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
+import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.ConstantValues;
@@ -20,8 +22,9 @@ public class FollowMe extends Command {
     private final CommandSwerveDrivetrain drivetrain;
     private final PhotonVisionSubsystem vision;
     
-    private final double DISTANCE = 1.0;
-    private final double MAX_SPEED = 20;
+    private final double DISTANCE = 2;  // how many meters in front of tag in X direction to stop
+    private final double MAX_SPEED = 2;
+    private Pose2d targetPose = new Pose2d();
     private final double MAX_ROT = 3;
 
     private final PIDController forwardPID = new PIDController(
@@ -71,6 +74,7 @@ public class FollowMe extends Command {
         yawPID.setP(currentYawP);
         yawPID.setI(currentYawI);
         yawPID.setD(currentYawD);
+        
     }
     
     private double[] calculate() {
@@ -81,21 +85,24 @@ public class FollowMe extends Command {
         
         PhotonTrackedTarget trackedTarget = target.get();
         Transform3d trans =  trackedTarget.getBestCameraToTarget();
-
         double forwardDist = trans.getX();
         double strafeDist = trans.getY();
         double yaw = -Math.atan2(strafeDist, forwardDist);
         // double yaw = Math.toRadians(trackedTarget.getYaw());
-        double forward = -forwardPID.calculate(forwardDist, DISTANCE);
+        Pose2d targetPose = vision.getTagPose(trackedTarget.getFiducialId());
+        double forward = -forwardPID.calculate(forwardDist, targetPose.getX()-DISTANCE);
         double strafe = strafePID.calculate(strafeDist, 0.0);
         double rotation = yawPID.calculate(yaw, 0.0);
-        System.out.println(forwardDist+"  "+strafeDist+"  "+yaw+" "+rotation);
+        System.out.println(forwardDist+"  "+strafeDist+"  "+forwardPID.getError()+" "+strafePID.getError());
+
         rotation = MathUtil.clamp(rotation, -MAX_ROT, MAX_ROT);
         forward = MathUtil.clamp(forward, -MAX_SPEED, MAX_SPEED);
         strafe = MathUtil.clamp(strafe, -MAX_SPEED, MAX_SPEED);
 
-        return new double[] {forward, strafe, rotation};
+        return new double[] {forward, -strafe, -rotation};
     }
+
+
     @Override
     public void execute() {
         double[] output = calculate();

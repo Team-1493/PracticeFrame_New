@@ -63,7 +63,7 @@ public class ConstantValues {
             CAM_THETA_Y_OFFSET[1] = 23.0;
             CAM_THETA_Z_OFFSET[1] = 180.0;
         }
-        public static Matrix<N3, N1> kSingleTagStdDevs = VecBuilder.fill(4, 4, 9999999);
+        public static Matrix<N3, N1> kSingleTagStdDevs = VecBuilder.fill(2, 2, 9999999);
         public static Matrix<N3, N1> kMultiTagStdDevs = VecBuilder.fill(0.5, 0.5, 9999999);
         public static double STD_DEV_COEFF_XY = 0.1;
         public static double STD_DEV_COEFF_THETA = 999;
@@ -126,16 +126,16 @@ public class ConstantValues {
     }
 
     public static class FollowerConstants {
-        public static double FORWARD_KP = 20;
-        public static double FORWARD_KD = 0.4;
+        public static double FORWARD_KP = 3;
+        public static double FORWARD_KD = 0;
         public static double FORWARD_KI = 0.0;
 
-        public static double STRAFE_KP = 0.5;
+        public static double STRAFE_KP = 3;
         public static double STRAFE_KD = 0.0;
         public static double STRAFE_KI = 0.0;
 
-        public static double YAW_KP = 10;
-        public static double YAW_KD = 0.2;
+        public static double YAW_KP = 3;
+        public static double YAW_KD = 0;
         public static double YAW_KI = 0.0;
         public static double YAW_TRAPEZOIDAL_MAX_VEL = 2.0;
         public static double YAW_TRAPEZOIDAL_MAX_ACC = 2.0;
