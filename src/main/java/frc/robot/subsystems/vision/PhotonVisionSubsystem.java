@@ -460,7 +460,6 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     }
 
     public Pose2d getTagPose(int index){
-        int num = kTagLayout.getTags().size();
         for (AprilTag tags:kTagLayout.getTags()){
             if (tags.ID == index)
                 return tags.pose.toPose2d();
