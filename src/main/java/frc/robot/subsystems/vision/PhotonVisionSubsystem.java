@@ -444,16 +444,50 @@ public class PhotonVisionSubsystem extends SubsystemBase {
 
         }
     }
+ 
     @Override
     public void simulationPeriodic() {
-
         if (drivetrain != null) {
 
-            visionSim.update(
-                drivetrain.getState().Pose
+            Pose2d groundTruth =
+                drivetrain.getSimulatedGroundTruthPose();
+
+            Pose2d estimatedPose =
+                drivetrain.getState().Pose;
+
+            // Simulate camera from independent robot position
+            visionSim.update(groundTruth);
+
+            // Diagnostic information
+            SmartDashboard.putNumber(
+                "Simulation/Ground Truth X",
+                groundTruth.getX()
+            );
+
+            SmartDashboard.putNumber(
+                "Simulation/Ground Truth Y",
+                groundTruth.getY()
+            );
+
+            SmartDashboard.putNumber(
+                "Simulation/Estimated X",
+                estimatedPose.getX()
+            );
+
+            SmartDashboard.putNumber(
+                "Simulation/Estimated Y",
+                estimatedPose.getY()
+            );
+
+            SmartDashboard.putNumber(
+                "Simulation/Pose Error Meters",
+                groundTruth.getTranslation()
+                    .getDistance(estimatedPose.getTranslation())
             );
         }
     }
+
+
     @FunctionalInterface
     public static interface EstimateConsumer {
         public void accept(Pose2d pose, double timestamp, Matrix<N3, N1> estimationStdDevs);

@@ -11,6 +11,7 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
@@ -24,6 +25,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
 import frc.robot.commands.TestPhotonVisionCommand;
+import frc.robot.commands.DriveToTag;
 
 public class RobotContainer {
 
@@ -81,9 +83,22 @@ public class RobotContainer {
 
         // Reset the field-centric heading on left bumper press.
         joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
-        joystick.button(7).onTrue(new InstantCommand(()->drivetrain.resetPose(new Pose2d())));
+        joystick.button(7).onTrue(
+        new InstantCommand(() -> {
+                if (RobotBase.isSimulation()) {
+                drivetrain.resetSimulationPose(new Pose2d());
+                } else {
+                drivetrain.resetPose(new Pose2d());
+                }
+        })
+        );
+
+        joystick.button(8).whileTrue(new DriveToTag(drivetrain, vision));
+
         drivetrain.registerTelemetry(logger::telemeterize);
     }
+
+     
 
     public Command getAutonomousCommand() {
         // Simple drive forward auton

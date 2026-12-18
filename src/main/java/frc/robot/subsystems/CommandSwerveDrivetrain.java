@@ -26,6 +26,7 @@ import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
+import edu.wpi.first.math.geometry.Twist2d;
 
 /**
  * Class that extends the Phoenix 6 SwerveDrivetrain class and implements
@@ -38,7 +39,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private static final double kSimLoopPeriod = 0.004; // 4 ms
     private Notifier m_simNotifier = null;
     private double m_lastSimTime;
-
+    private volatile Pose2d simulatedGroundTruthPose = new Pose2d();
+    
     /* Blue alliance sees forward as 0 degrees (toward red alliance wall) */
     private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.kZero;
     /* Red alliance sees forward as 180 degrees (toward blue alliance wall) */
@@ -257,15 +259,22 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private void startSimThread() {
         m_lastSimTime = Utils.getCurrentTimeSeconds();
 
-        /* Run simulation at a faster rate so PID gains behave more reasonably */
         m_simNotifier = new Notifier(() -> {
             final double currentTime = Utils.getCurrentTimeSeconds();
+
             double deltaTime = currentTime - m_lastSimTime;
             m_lastSimTime = currentTime;
 
-            /* use the measured time delta, get battery voltage from WPILib */
-            updateSimState(deltaTime, RobotController.getBatteryVoltage());
+            // Existing CTRE simulation
+            updateSimState(
+                deltaTime,
+                RobotController.getBatteryVoltage()
+            );
+
+            // NEW: Update independent simulation pose
+            updateSimulatedPose(deltaTime);
         });
+
         m_simNotifier.startPeriodic(kSimLoopPeriod);
     }
 
@@ -313,4 +322,27 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     public Optional<Pose2d> samplePoseAt(double timestampSeconds) {
         return super.samplePoseAt(Utils.fpgaToCurrentTime(timestampSeconds));
     }
+
+    public Pose2d getSimulatedGroundTruthPose() {
+        return simulatedGroundTruthPose;
+    }
+
+    private synchronized void updateSimulatedPose(double deltaTime) {
+        var speeds = getState().Speeds;
+
+        simulatedGroundTruthPose = simulatedGroundTruthPose.exp(
+            new Twist2d(
+                speeds.vxMetersPerSecond * deltaTime,
+                speeds.vyMetersPerSecond * deltaTime,
+                speeds.omegaRadiansPerSecond * deltaTime
+            )
+        );
+    }
+
+    public synchronized void resetSimulationPose(Pose2d pose) {
+        simulatedGroundTruthPose = pose;
+        resetPose(pose);
+    }
+
+
 }
