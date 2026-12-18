@@ -6,7 +6,6 @@ import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
@@ -17,8 +16,15 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 
 /**
- * Acquire the front camera's selected AprilTag once,
- * then approach the calculated goal using odometry.
+ * Acquire the visible AprilTag ID from the front camera.
+ *
+ * Use the known AprilTag field layout to calculate
+ * the desired robot position and orientation.
+ *
+ * Drive to the goal using two profiled PID controllers.
+ *
+ * Vision measurements and latency compensation are
+ * handled by the drivetrain pose estimator.
  */
 public class DriveToTag extends Command {
 
@@ -33,7 +39,10 @@ public class DriveToTag extends Command {
     // Position tolerances
     // ==========================================
 
+    // One inch
     private static final double DISTANCE_TOLERANCE = 0.0254;
+
+    // One degree
     private static final double HEADING_TOLERANCE =
         Math.toRadians(1);
 
@@ -41,10 +50,14 @@ public class DriveToTag extends Command {
     // Completion requirements
     // ==========================================
 
+    // Time that all completion conditions
+    // must remain satisfied.
     private static final double SETTLE_SECONDS = 0.15;
 
+    // Maximum translational velocity in m/s
     private static final double SETTLE_SPEED = 0.10;
 
+    // Maximum rotational velocity in rad/s
     private static final double SETTLE_OMEGA =
         Math.toRadians(5);
 
@@ -52,7 +65,7 @@ public class DriveToTag extends Command {
     // Goal transformation
     // ==========================================
 
-    // Tag +X points out of the tag face.
+    // Tag +X points outward from the tag face.
     // Stop one meter from the tag and face it.
 
     private static final Transform3d TAG_TO_GOAL =
@@ -145,44 +158,40 @@ public class DriveToTag extends Command {
     // Acquire target and calculate goal
     // ==========================================
 
-    private void acquireGoal(Pose2d pose) {
+    private void acquireGoal(Pose2d currentPose) {
 
-        var optionalTarget = vision.getFrontTarget();
+        // Get the visible AprilTag ID.
+        int tagId = vision.getFrontAprilTagID();
 
-        if (optionalTarget.isEmpty()) {
+        // Retrieve the known tag pose from
+        // the AprilTag field layout.
+        var tagPose =
+            PhotonVisionSubsystem.kTagLayout
+                .getTagPose(tagId);
+
+        // No visible target or unknown tag ID.
+        if (tagPose.isEmpty()) {
             return;
         }
 
-        var target = optionalTarget.get();
-
-        var cameraToTag =
-            target.getBestCameraToTarget();
-
-        // Reject invalid targets.
-        if (target.getFiducialId() <= 0
-                || !(cameraToTag.getX() > 0)) {
-            return;
-        }
-
-        // Calculate the goal in field coordinates.
-        goal = new Pose3d(pose)
-            .transformBy(vision.FRONT_TO_CAN)
-            .transformBy(cameraToTag)
+        // Calculate the desired robot pose
+        // relative to the known tag pose.
+        goal = tagPose.get()
             .transformBy(TAG_TO_GOAL)
             .toPose2d();
 
         // Reset translation controller to the
-        // initial distance from the goal.
+        // current distance from the goal.
         translation.reset(
             goal.getTranslation().getDistance(
-                pose.getTranslation()));
+                currentPose.getTranslation()));
 
         translation.setGoal(0);
 
         // Reset heading controller to the
         // current robot orientation.
         heading.reset(
-            pose.getRotation().getRadians());
+            currentPose.getRotation().getRadians());
 
         heading.setGoal(
             goal.getRotation().getRadians());
@@ -200,7 +209,10 @@ public class DriveToTag extends Command {
         var state = drivetrain.getState();
         var pose = state.Pose;
 
-        // Acquire the target only once.
+        // ======================================
+        // Acquire target only once
+        // ======================================
+
         if (goal == null) {
 
             acquireGoal(pose);
@@ -220,6 +232,7 @@ public class DriveToTag extends Command {
         var error = goal.getTranslation()
             .minus(pose.getTranslation());
 
+        // Remaining distance to goal.
         double distance = error.getNorm();
 
         // Decreasing distance means positive
@@ -231,6 +244,9 @@ public class DriveToTag extends Command {
 
         // Normalize the error vector and
         // apply the commanded speed.
+        //
+        // Stop translation within tolerance
+        // and prevent division by zero.
         double scale =
             distance >= DISTANCE_TOLERANCE
                 ? speed / distance
@@ -288,6 +304,8 @@ public class DriveToTag extends Command {
         // Debounce command completion
         // ======================================
 
+        // All three conditions must remain true
+        // for the entire debounce period.
         finished = settled.calculate(
             translation.atGoal()
             && heading.atGoal()

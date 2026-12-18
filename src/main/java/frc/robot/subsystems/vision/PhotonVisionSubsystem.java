@@ -4,6 +4,7 @@ package frc.robot.subsystems.vision;
 import java.util.List;
 import java.util.Optional;
 
+
 import org.photonvision.EstimatedRobotPose;
 import org.photonvision.PhotonCamera;
 import org.photonvision.PhotonPoseEstimator;
@@ -134,7 +135,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
 
         cameraProp.setCalibError(0.0, 0.0);
         cameraProp.setFPS(60);
-        cameraProp.setAvgLatencyMs(35);
+        cameraProp.setAvgLatencyMs(100);
         cameraProp.setLatencyStdDevMs(5);
 
         // Simulate front camera
@@ -159,6 +160,23 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     // ==========================================
     // FRONT CAMERA
     // ==========================================
+
+
+    // ==========================================
+// Timestamped front camera observation
+// ==========================================
+
+    public record FrontObservation(
+        PhotonTrackedTarget target,
+        double captureSeconds) {}
+
+    private Optional<FrontObservation> frontObservation =
+        Optional.empty();
+
+    public Optional<FrontObservation> getFrontObservation() {
+        return frontObservation;
+    }
+
 
     public Optional<PhotonTrackedTarget> getFrontTarget() {
 
@@ -391,7 +409,17 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     }
     public void periodic() {
         Optional<EstimatedRobotPose> visionEst = Optional.empty();
+
         for (var result : frontCamera.getAllUnreadResults()) {
+
+        // Save the target and timestamp from the same camera frame.
+            frontObservation = result.hasTargets()
+                ? Optional.of(
+                    new FrontObservation(
+                        result.getBestTarget(),
+                        result.getTimestampSeconds()))
+                : Optional.empty();
+
             visionEst = pe.estimateCoprocMultiTagPose(result);
             if (visionEst.isEmpty()) {
                 visionEst = pe.estimateLowestAmbiguityPose(result);
