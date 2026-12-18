@@ -94,7 +94,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
         );
     public Transform3d FRONT_TO_CAN = 
         new Transform3d(
-            new Translation3d(-0.17, 0.0,Units.inchesToMeters(0)),
+            new Translation3d(-0.17, 0.0, 0.7652),
             new Rotation3d(0, Math.toRadians(0), 0)
         );
     
@@ -377,7 +377,7 @@ public class PhotonVisionSubsystem extends SubsystemBase {
             } else {
                 avgDist /= numTags;
                 if (numTags > 1) estStdDevs = ConstantValues.LimelightConstants.kMultiTagStdDevs;
-                if (numTags == 1 && avgDist > 4)
+                if (numTags == 1 && avgDist > 3)
                     estStdDevs = 
                         VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
                 else estStdDevs = estStdDevs.times(1 + (avgDist * avgDist / 30));
