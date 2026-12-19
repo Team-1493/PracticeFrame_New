@@ -80,9 +80,12 @@ public class ConstantValues {
     }
 
     public static class HeadingControllerConstants {
-        public static double HEADINGCONTROLLER_KP = 4;
+        public static double HEADINGCONTROLLER_KP = 8;
         public static double HEADINGCONTROLLER_KD = 0.0;
-        public static double HEADINGCONTROLLER_VMAX = 5;
+        public static double HEADINGCONTROLLER_VMAX = 4.0; // rad/s
+        public static final double MAX_ALPHA_RAD_PER_SEC_SQ = 8.0;
+        public static final double COAST_SECONDS = 2.0;
+        public static final double SNAP_SECONDS = 2.0;
         public static double HEADINGCONTROLLER_TOLERANCE = 0.017;
         public static double HEADINGCONTROLLER_RATE_TOLERANCE = 0.03;
         public static double SNAP_AWAY_FROM_WALL_DISTANCE = 1.1;
