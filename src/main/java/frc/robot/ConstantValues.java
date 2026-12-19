@@ -84,7 +84,7 @@ public class ConstantValues {
         public static double HEADINGCONTROLLER_KD = 0.0;
         public static double HEADINGCONTROLLER_VMAX = 4.0; // rad/s
         public static final double MAX_ALPHA_RAD_PER_SEC_SQ = 8.0;
-        public static final double COAST_SECONDS = 2.0;
+        public static final double COAST_SECONDS = 0.5;
         public static final double SNAP_SECONDS = 2.0;
         public static double HEADINGCONTROLLER_TOLERANCE = 0.017;
         public static double HEADINGCONTROLLER_RATE_TOLERANCE = 0.03;
