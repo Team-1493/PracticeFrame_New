@@ -8,24 +8,15 @@ import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 
-/**
- * Acquire the visible AprilTag ID from the front camera.
- *
- * Use the known AprilTag field layout to calculate
- * the desired robot position and orientation.
- *
- * Drive to the goal using two profiled PID controllers.
- *
- * Vision measurements and latency compensation are
- * handled by the drivetrain pose estimator.
- */
 public class DriveToTag extends Command {
 
     // ==========================================
@@ -33,40 +24,26 @@ public class DriveToTag extends Command {
     // ==========================================
 
     private static final double MAX_SPEED = 2.0;
+    
+
+    // Acceleration for planned motion, used in the ProfiledPIDController
+    private static final double PROFILE_MAX_ACCEL = 2.0;
+
+    // Maximum acceleration for velocity corrections
+    // This is used to limit velocity changes called for by the ProfiledPIDController
+    // when the robot starts at a non-zero velocity
+    // ex)  robot has initial vx = -2, but the required velocity calculated by the profiller is vx = +2
+    private static final double MAX_ACCEL = 6.0;    
+    
     private static final double MAX_OMEGA = 4.0;
+    private static final double MAX_ALPHA = 3.0;
 
-    // ==========================================
-    // Position tolerances
-    // ==========================================
-
-    // One inch
-    private static final double DISTANCE_TOLERANCE = 0.0254;
-
-    // One degree
-    private static final double HEADING_TOLERANCE =
-        Math.toRadians(1);
-
-    // ==========================================
-    // Completion requirements
-    // ==========================================
-
-    // Time that all completion conditions
-    // must remain satisfied.
-    private static final double SETTLE_SECONDS = 0.15;
-
-    // Maximum translational velocity in m/s
-    private static final double SETTLE_SPEED = 0.10;
-
-    // Maximum rotational velocity in rad/s
-    private static final double SETTLE_OMEGA =
-        Math.toRadians(5);
+    private static final double DISTANCE_TOLERANCE =
+        0.0254;
 
     // ==========================================
     // Goal transformation
     // ==========================================
-
-    // Tag +X points outward from the tag face.
-    // Stop one meter from the tag and face it.
 
     private static final Transform3d TAG_TO_GOAL =
         new Transform3d(
@@ -84,33 +61,31 @@ public class DriveToTag extends Command {
         new SwerveRequest.RobotCentric();
 
     // ==========================================
-    // Translation PID controller - meters
+    // Translation controller
     // ==========================================
 
     private final ProfiledPIDController translation =
         new ProfiledPIDController(
             3, 0, 0,
             new TrapezoidProfile.Constraints(
-                MAX_SPEED, 4));
+                MAX_SPEED, PROFILE_MAX_ACCEL));
 
     // ==========================================
-    // Rotation PID controller - radians
+    // Heading controller
     // ==========================================
 
     private final ProfiledPIDController heading =
         new ProfiledPIDController(
             4, 0, 0.5,
             new TrapezoidProfile.Constraints(
-                MAX_OMEGA, 3));
+                MAX_OMEGA, MAX_ALPHA));
 
     // ==========================================
     // Completion debouncer
     // ==========================================
 
     private final Debouncer settled =
-        new Debouncer(
-            SETTLE_SECONDS,
-            Debouncer.DebounceType.kRising);
+        new Debouncer(0.15);
 
     // ==========================================
     // Command state
@@ -118,6 +93,14 @@ public class DriveToTag extends Command {
 
     private Pose2d goal;
     private boolean finished;
+
+    // Previous commanded field-relative velocity
+    private Translation2d fieldVelocity;
+
+    // Previous commanded rotational velocity
+    private double omega;
+
+    private double lastTime;
 
     // ==========================================
     // Constructor
@@ -133,7 +116,7 @@ public class DriveToTag extends Command {
         translation.setTolerance(DISTANCE_TOLERANCE);
 
         heading.enableContinuousInput(-Math.PI, Math.PI);
-        heading.setTolerance(HEADING_TOLERANCE);
+        heading.setTolerance(Math.toRadians(1));
 
         addRequirements(drivetrain, vision);
     }
@@ -148,50 +131,89 @@ public class DriveToTag extends Command {
         goal = null;
         finished = false;
 
-        // Reset the completion debouncer.
         settled.calculate(false);
 
-        stop();
+        // Get the actual robot velocity.
+        var state = drivetrain.getState();
+
+        // Convert robot-relative velocity
+        // to field-relative velocity.
+        var field =
+            ChassisSpeeds.fromRobotRelativeSpeeds(
+                state.Speeds,
+                state.Pose.getRotation());
+
+        // Initialize the acceleration limiter
+        // with the current robot velocity.
+        fieldVelocity = new Translation2d(
+            field.vxMetersPerSecond,
+            field.vyMetersPerSecond);
+
+        omega = field.omegaRadiansPerSecond;
+
+        lastTime = Timer.getFPGATimestamp();
+
+        // Do not stop the drivetrain here.
     }
 
     // ==========================================
-    // Acquire target and calculate goal
+    // Acquire target
     // ==========================================
 
-    private void acquireGoal(Pose2d currentPose) {
+    private void acquireGoal(
+            Pose2d pose,
+            ChassisSpeeds measured) {
 
-        // Get the visible AprilTag ID.
         int tagId = vision.getFrontAprilTagID();
 
-        // Retrieve the known tag pose from
-        // the AprilTag field layout.
-        var tagPose =
+        var tag =
             PhotonVisionSubsystem.kTagLayout
                 .getTagPose(tagId);
 
-        // No visible target or unknown tag ID.
-        if (tagPose.isEmpty()) {
+        if (tag.isEmpty()) {
             return;
         }
 
-        // Calculate the desired robot pose
-        // relative to the known tag pose.
-        goal = tagPose.get()
+        // Calculate goal from field layout.
+        goal = tag.get()
             .transformBy(TAG_TO_GOAL)
             .toPose2d();
 
-        // Reset translation controller to the
-        // current distance from the goal.
+        // Calculate vector to goal.
+        var error = goal.getTranslation()
+            .minus(pose.getTranslation());
+
+        double distance = error.getNorm();
+
+        // Convert measured velocity to
+        // field-relative coordinates.
+        var field =
+            ChassisSpeeds.fromRobotRelativeSpeeds(
+                measured,
+                pose.getRotation());
+
+        // Project the robot velocity onto
+        // the direction toward the goal.
+        double closingSpeed = distance > 1e-6
+            ? (error.getX() * field.vxMetersPerSecond
+                + error.getY() * field.vyMetersPerSecond)
+                / distance
+            : 0;
+
+        // Initialize translation profile using
+        // both current distance and velocity.
         translation.reset(
-            goal.getTranslation().getDistance(
-                currentPose.getTranslation()));
+            distance,
+            -MathUtil.clamp(
+                closingSpeed,
+                -MAX_SPEED,
+                MAX_SPEED));
 
         translation.setGoal(0);
 
-        // Reset heading controller to the
-        // current robot orientation.
+        // Initialize heading controller.
         heading.reset(
-            currentPose.getRotation().getRadians());
+            pose.getRotation().getRadians());
 
         heading.setGoal(
             goal.getRotation().getRadians());
@@ -204,72 +226,114 @@ public class DriveToTag extends Command {
     @Override
     public void execute() {
 
-        // Obtain position and velocity from
-        // the same drivetrain state.
         var state = drivetrain.getState();
         var pose = state.Pose;
 
-        // ======================================
-        // Acquire target only once
-        // ======================================
-
+        // Acquire target once.
         if (goal == null) {
+            acquireGoal(pose, state.Speeds);
+        }
 
-            acquireGoal(pose);
+        // If no tag is available, smoothly
+        // decelerate toward zero velocity.
+        Translation2d desired = new Translation2d();
 
-            // No valid target yet.
-            if (goal == null) {
-                settled.calculate(false);
-                return;
+        double desiredOmega = 0;
+
+        if (goal != null) {
+
+            // ==================================
+            // Calculate translation
+            // ==================================
+
+            var error = goal.getTranslation()
+                .minus(pose.getTranslation());
+
+            double distance = error.getNorm();
+
+            // PID feedback
+            double feedback =
+                translation.calculate(distance);
+
+            // Profile velocity feedforward
+            double speed = MathUtil.clamp(
+                -translation.getSetpoint().velocity
+                    - feedback,
+                0,
+                MAX_SPEED);
+
+            if (distance >= DISTANCE_TOLERANCE) {
+
+                // Limit approach speed using the
+                // remaining stopping distance.
+                // Use 80% of nominal acceleration
+                // for the braking calculation.
+                double brakingSpeed =
+                    Math.sqrt(
+                        2 * 0.8 * MAX_ACCEL * distance);
+
+                speed = Math.min(
+                    speed,
+                    brakingSpeed);
+
+                // Calculate desired field-relative
+                // velocity vector.
+                desired = error.times(
+                    speed / distance);
             }
+
+            // ==================================
+            // Calculate rotation
+            // ==================================
+
+            desiredOmega = MathUtil.clamp(
+                heading.calculate(
+                    pose.getRotation().getRadians()),
+                -MAX_OMEGA,
+                MAX_OMEGA);
         }
 
         // ======================================
-        // Calculate translation
+        // Calculate actual elapsed time
         // ======================================
 
-        // Vector from robot to goal.
-        var error = goal.getTranslation()
-            .minus(pose.getTranslation());
+        double now = Timer.getFPGATimestamp();
 
-        // Remaining distance to goal.
-        double distance = error.getNorm();
-
-        // Decreasing distance means positive
-        // speed toward the goal.
-        double speed = MathUtil.clamp(
-            -translation.calculate(distance),
+        double dt = MathUtil.clamp(
+            now - lastTime,
             0,
-            MAX_SPEED);
+            0.04);
 
-        // Normalize the error vector and
-        // apply the commanded speed.
-        //
-        // Stop translation within tolerance
-        // and prevent division by zero.
-        double scale =
-            distance >= DISTANCE_TOLERANCE
-                ? speed / distance
-                : 0;
+        lastTime = now;
 
         // ======================================
-        // Calculate rotation
+        // Limit translational acceleration
         // ======================================
 
-        double omega = heading.calculate(
-            pose.getRotation().getRadians());
+        fieldVelocity = MathUtil.slewRateLimit(
+            fieldVelocity,
+            desired,
+            dt,
+            MAX_ACCEL);
 
         // ======================================
-        // Convert field-relative velocities
-        // to robot-relative velocities
+        // Limit rotational acceleration
+        // ======================================
+
+        omega += MathUtil.clamp(
+            desiredOmega - omega,
+            -MAX_ALPHA * dt,
+            MAX_ALPHA * dt);
+
+        // ======================================
+        // Convert to robot-relative velocities
         // ======================================
 
         var speeds =
             ChassisSpeeds.fromFieldRelativeSpeeds(
-                error.getX() * scale,
-                error.getY() * scale,
-                MathUtil.clamp(
-                    omega, -MAX_OMEGA, MAX_OMEGA),
+                fieldVelocity.getX(),
+                fieldVelocity.getY(),
+                omega,
                 pose.getRotation());
 
         // ======================================
@@ -294,20 +358,19 @@ public class DriveToTag extends Command {
             Math.hypot(
                 measured.vxMetersPerSecond,
                 measured.vyMetersPerSecond)
-                    < SETTLE_SPEED
+                    < 0.10
 
             && Math.abs(
                 measured.omegaRadiansPerSecond)
-                    < SETTLE_OMEGA;
+                    < Math.toRadians(5);
 
         // ======================================
-        // Debounce command completion
+        // Debounce completion
         // ======================================
 
-        // All three conditions must remain true
-        // for the entire debounce period.
         finished = settled.calculate(
-            translation.atGoal()
+            goal != null
+            && translation.atGoal()
             && heading.atGoal()
             && slowEnough);
     }
@@ -327,10 +390,6 @@ public class DriveToTag extends Command {
 
     @Override
     public void end(boolean interrupted) {
-        stop();
-    }
-
-    private void stop() {
 
         drivetrain.setControl(
             drive.withVelocityX(0)
