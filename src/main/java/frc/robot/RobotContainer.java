@@ -11,6 +11,7 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
@@ -18,6 +19,8 @@ import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 
 import frc.robot.generated.TunerConstants;
+import frc.robot.subsystems.ArmSystem;
+import frc.robot.subsystems.ArmSystem.Preset;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
@@ -36,6 +39,20 @@ public class RobotContainer {
     public RobotContainer() {
         ConstantValues.getInstance();
         configureBindings();
+        if (RobotBase.isSimulation() || Double.isFinite(ArmConstants.MAGNET_OFFSET_ROTATIONS)) {
+            configureArm(new ArmSystem());
+        } else {
+            DriverStation.reportWarning("Arm disabled until CANcoder offset is set", false);
+        }
+    }
+
+    private void configureArm(ArmSystem arm) {
+        var operator = new CommandXboxController(1);
+        var enabled = RobotModeTriggers.teleop().and(operator.getHID()::isConnected).and(operator.b().negate());
+        operator.povDown().onTrue(arm.hold(Preset.BOTTOM, operator.rightBumper()).onlyWhile(enabled).onlyIf(enabled));
+        operator.povRight().onTrue(arm.hold(Preset.HORIZONTAL).onlyWhile(enabled).onlyIf(enabled));
+        operator.povLeft().onTrue(arm.hold(Preset.SIXTY).onlyWhile(enabled).onlyIf(enabled));
+        operator.povUp().onTrue(arm.hold(Preset.TOP).onlyWhile(enabled).onlyIf(enabled));
     }
 
     private void configureBindings() {
