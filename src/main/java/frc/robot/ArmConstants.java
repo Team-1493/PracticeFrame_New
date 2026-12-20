@@ -4,7 +4,7 @@ package frc.robot;
 public final class ArmConstants {
     private ArmConstants() {}
 
-    public static final int MOTOR_ID = 10;
+    public static final int MOTOR_ID = 10; 
     public static final int ENCODER_ID = 10; // Placeholder. CANcoders and Talons have separate ID spaces.
     public static final boolean MOTOR_CLOCKWISE_POSITIVE = false;
     public static final boolean ENCODER_CLOCKWISE_POSITIVE = false;
