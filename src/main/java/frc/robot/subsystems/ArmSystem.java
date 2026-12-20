@@ -151,6 +151,13 @@ public final class ArmSystem extends SubsystemBase {
         inputs = new ArmController.Inputs(position.getValueAsDouble() * 360, absolute.getValueAsDouble() * 360,
                 velocity.getValueAsDouble() * 360, bottom.get() == SWITCH_ACTIVE_HIGH,
                 top.get() == SWITCH_ACTIVE_HIGH, healthy);
+        controller.checkBottom(inputs, Timer.getFPGATimestamp());
+        SmartDashboard.putNumber("Arm/Encoder disagreement degrees", inputs.disagreementDegrees());
+        SmartDashboard.putString("Arm/Verification status", controller.zeroStatus().name());
+        SmartDashboard.putBoolean("Arm/Zero verified", controller.zeroStatus() == ArmController.ZeroStatus.VERIFIED);
+        SmartDashboard.putBoolean("Arm/Calibration warning", controller.zeroStatus() == ArmController.ZeroStatus.WARNING);
+        SmartDashboard.putNumber("Arm/Last bottom angle", controller.lastBottomAngle());
+        SmartDashboard.putNumber("Arm/Zero error degrees", controller.zeroErrorDegrees());
         SmartDashboard.putBoolean("Arm/Feedback healthy", healthy);
         SmartDashboard.putNumber("Arm/Degrees", inputs.degrees());
         SmartDashboard.putNumber("Arm/Degrees per second", inputs.degreesPerSecond());

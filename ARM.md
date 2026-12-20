@@ -2,8 +2,10 @@
 
 The arm uses one Kraken X60, 16 motor turns per shaft turn and a 1:1 pivot CANcoder.
 Horizontal is 0° and positive motion raises the arm. The physical stops are −45° and +90°.
-Phoenix Pro FusedCANcoder supplies the Motion Magic feedback. The absolute encoder also
-provides a separate position check. There is no startup homing move.
+Phoenix Pro FusedCANcoder supplies the Motion Magic feedback. The fused position already
+incorporates the CANcoder. Their absolute difference appears on SmartDashboard under
+`Arm/Encoder disagreement degrees` for diagnostics only. Phoenix sensor faults, stale
+feedback, travel bounds and the independent magnetic switch interlocks still stop motion.
 
 ## Operator Xbox controller on USB port 1
 
@@ -28,6 +30,28 @@ speed must stay below 3°/s for 100 ms. The upper switch must be inactive. Only 
 downward torque request overrides Phoenix software limits, with a 5% duty cap.
 Loss of contact, contradictory switches, invalid feedback or a one-second drop timeout
 cancels output and records a fault. Resolve the cause and select a preset again.
+
+## Passive bottom calibration check
+
+The check runs even while disabled. It never commands a homing move, sets a position or
+writes a new offset. When the arm settles on the lower switch, the code checks the
+absolute CANcoder angle against −45°. The result must stay consistent for 100 ms with
+healthy feedback and speed below 3°/s. Check `Arm/Verification status` before enabling.
+
+| Status | Meaning |
+| --- | --- |
+| PENDING | No settled check yet. Starting mid-travel allows normal use until the first check. |
+| VERIFIED | The absolute angle is within 1° of −45°. |
+| WARNING | The error exceeds 1° but is at most 2°. Inspect calibration. Downward pressure is inhibited. |
+| OFFSET_FAULT | The error exceeds 2° with the lower switch active. Motion is inhibited. |
+| SWITCH_FAULT | Both switches are active or the lower switch is inactive at or below −44.75°. Motion is inhibited. |
+
+The last result remains visible during travel. `Arm/Zero verified` and `Arm/Calibration warning`
+summarize it. `Arm/Last bottom angle` and `Arm/Zero error degrees` retain the last settled
+lower-switch sample and its signed error (positive means above −45°). Both start as NaN.
+After a calibration fault, support the arm, correct the cause and confirm a new settled
+check at the lower stop before reselecting a preset. A new command alone cannot clear it.
+The existing travel and pressure interlocks still apply independently of the check.
 
 ## Before enabling hardware
 

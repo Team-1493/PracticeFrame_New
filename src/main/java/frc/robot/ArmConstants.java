@@ -22,6 +22,11 @@ public final class ArmConstants {
     public static final double TOP_TARGET = 85.0;
     public static final double TOLERANCE = 1.0;
 
+    public static final double BOTTOM_SWITCH_EXPECTED_DEGREES = BOTTOM_STOP + 0.25;
+    public static final double ZERO_FAULT_DEGREES = 2.0;
+    public static final double SETTLED_SPEED_DEG_PER_SEC = 3.0;
+    public static final double SETTLE_SECONDS = 0.10;
+
     // Initial estimates for a uniform 24-inch, 10-pound arm. Verify on the robot.
     public static final double LENGTH_METERS = 24 * 0.0254;
     public static final double MASS_KG = 10 * 0.45359237;

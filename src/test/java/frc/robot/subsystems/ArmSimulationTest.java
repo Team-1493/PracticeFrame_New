@@ -25,9 +25,14 @@ class ArmSimulationTest {
         var arm = new ArmSystem();
         try {
             DriverStationSim.setDsAttached(true);
+            DriverStationSim.setEnabled(false);
+            await(() -> SmartDashboard.getBoolean("Arm/Zero verified", false), 100);
+            assertEquals("IDLE", mode());
+            assertEquals(-45, angle(), 1);
+            assertEquals(0, SmartDashboard.getNumber("Arm/Zero error degrees", Double.NaN), 1);
+            assertEquals(0, SmartDashboard.getNumber("Arm/Encoder disagreement degrees", Double.NaN), 1);
             DriverStationSim.setEnabled(true);
-            await(() -> SmartDashboard.getBoolean("Arm/Feedback healthy", false)
-                    && Math.abs(angle() + 45) < 1, 100);
+            tick();
             for (var preset : new Preset[] {Preset.HORIZONTAL, Preset.SIXTY, Preset.TOP}) {
                 scheduler.schedule(arm.hold(preset));
                 await(() -> Math.abs(angle() - preset.degrees) < 1, 180);
@@ -41,6 +46,7 @@ class ArmSimulationTest {
             await(() -> mode().equals("RESTING"), 60);
             assertEquals(-45, angle(), 1);
             assertTrue(SmartDashboard.getBoolean("Arm/Bottom switch", false));
+            assertEquals("VERIFIED", SmartDashboard.getString("Arm/Verification status", ""));
             pressure = true;
             await(() -> mode().equals("PRESSING") && Math.abs(amps() - 3) < 0.5, 40);
             pressure = false;
