@@ -81,11 +81,12 @@ public class RobotContainer {
         // error thrown when x and y is 0
 
 
-        joystick.y().whileTrue(followMeCommand); // new TestPhotonVisionCommand(vision));
+//        joystick.y().whileTrue(followMeCommand); // new TestPhotonVisionCommand(vision));
 
 
         // Reset the field-centric heading on left bumper press.
-        joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+        joystick.button(5).onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+
         joystick.button(7).onTrue(
         new InstantCommand(() -> {
                 if (RobotBase.isSimulation()) {
@@ -96,8 +97,8 @@ public class RobotContainer {
         })
         );
 
-        joystick.a().whileTrue(new DriveToTag(drivetrain, 20, 1.0));
-        joystick.button(8).whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
+        joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, 1.0));
+        joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
