@@ -27,6 +27,7 @@ import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
 import frc.robot.commands.TestPhotonVisionCommand;
 import frc.robot.commands.DriveToTag;
+import frc.robot.commands.DriveToVisibleTag;
 
 public class RobotContainer {
 
@@ -95,7 +96,8 @@ public class RobotContainer {
         })
         );
 
-        joystick.button(8).whileTrue(new DriveToTag(drivetrain, vision));
+        joystick.a().whileTrue(new DriveToTag(drivetrain, 20, 1.0));
+        joystick.button(8).whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
