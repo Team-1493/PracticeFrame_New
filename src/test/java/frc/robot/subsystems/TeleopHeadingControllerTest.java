@@ -1,6 +1,7 @@
 package frc.robot.subsystems;
 
 import static edu.wpi.first.math.geometry.Rotation2d.*;
+import static frc.robot.constants.HeadingControllerConstants.COAST_SECONDS;
 import static frc.robot.subsystems.TeleopHeadingController.State.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,17 +27,20 @@ class TeleopHeadingControllerTest {
     }
 
     @Test
-    void manualRotationCancelsSnapAndTracksInertiaForTwoSecondsFromRelease() {
+    void manualRotationCancelsSnapAndTracksInertiaUntilCoastEnds() {
         control.snapTo(kCCW_90deg, 0);
         control.calculate(0, kZero, 0, 0, true);
         assertEquals(-2, control.calculate(0.5, fromDegrees(30), 1, -2, true));
         assertEquals(MANUAL, control.getState());
         assertEquals(fromDegrees(30), control.getTarget());
-        assertEquals(0, control.calculate(1, fromDegrees(20), -1, 0, true));
+        double releaseTime = 1.0;
+        double coastEnd = releaseTime + COAST_SECONDS;
+        assertEquals(0, control.calculate(releaseTime, fromDegrees(20), -1, 0, true));
         assertEquals(COASTING, control.getState());
-        assertEquals(0, control.calculate(2.99, fromDegrees(15), 0, 0, false));
+        assertEquals(0, control.calculate(coastEnd - 0.01, fromDegrees(15), 0, 0, false));
+        assertEquals(COASTING, control.getState());
         assertEquals(fromDegrees(15), control.getTarget());
-        assertTrue(control.calculate(3, fromDegrees(14), 0, 0, true) > 0);
+        assertTrue(control.calculate(coastEnd, fromDegrees(14), 0, 0, true) > 0);
         assertEquals(HOLDING, control.getState());
     }
 
