@@ -3,11 +3,13 @@ package frc.robot.subsystems;
 import static edu.wpi.first.units.Units.*;
 
 import java.util.Optional;
+import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
+import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -21,10 +23,13 @@ import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
-
+import frc.robot.constants.HeadingControllerConstants;
+import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import edu.wpi.first.math.geometry.Twist2d;
 
@@ -47,6 +52,12 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
     /* Keep track if we've ever applied the operator perspective before or not */
     private boolean m_hasAppliedOperatorPerspective = false;
+
+    private static final double kStickDeadband = 0.1;
+    private static final double kMaxManualOmega = RotationsPerSecond.of(0.75).in(RadiansPerSecond);
+    private final TeleopHeadingController heading = new TeleopHeadingController();
+    private final SwerveRequest.FieldCentric teleopDrive = new SwerveRequest.FieldCentric()
+            .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
 
     /* Swerve requests to apply during SysId characterization */
     private final SwerveRequest.SysIdSwerveTranslation m_translationCharacterization = new SwerveRequest.SysIdSwerveTranslation();
@@ -189,6 +200,57 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+    }
+
+    /** Reacquire the current heading when driver control resumes after a vision command. */
+    public void configureDefaultCommand(DoubleSupplier forward, DoubleSupplier left, DoubleSupplier rotation) {
+        var idle = new SwerveRequest.Idle();
+        setDefaultCommand(startRun(this::resetHeadingControl, () -> {
+            if (DriverStation.isTeleopEnabled()) {
+                driveTeleop(forward.getAsDouble(), left.getAsDouble(), rotation.getAsDouble());
+            } else {
+                setControl(idle);
+            }
+        }));
+    }
+
+    public void resetHeadingControl() {
+        var state = getState();
+        heading.reset(state.Pose.getRotation(), state.Speeds.omegaRadiansPerSecond);
+    }
+
+    /** A POV press changes the goal without interrupting the default drive command. */
+    public Command snapToHeading(double driverDegrees) {
+        return Commands.runOnce(() -> {
+            if (DriverStation.isTeleopEnabled() && getCurrentCommand() == getDefaultCommand()) {
+                var target = getOperatorForwardDirection().plus(Rotation2d.fromDegrees(driverDegrees));
+                heading.snapTo(target, Timer.getFPGATimestamp());
+            }
+        });
+    }
+
+    private void driveTeleop(double forward, double left, double rotation) {
+        // Apply the existing stick thresholds before control so small PID corrections reach Phoenix.
+        boolean translating = Math.hypot(forward, left) > kStickDeadband;
+        double speed = translating ? TunerConstants.kSpeedAt12Volts.in(MetersPerSecond) : 0;
+        double manualOmega = Math.abs(rotation) > kStickDeadband ? rotation * kMaxManualOmega : 0;
+
+        var state = getState();
+        var actual = state.Pose.getRotation();
+        double now = Timer.getFPGATimestamp();
+        double omega = heading.calculate(now, actual,
+                state.Speeds.omegaRadiansPerSecond, manualOmega, translating);
+        setControl(teleopDrive.withVelocityX(forward * speed)
+                .withVelocityY(left * speed)
+                .withRotationalRate(omega));
+
+        SmartDashboard.putString("Drive/HeadingState", heading.getState().name());
+        SmartDashboard.putNumber("Drive/HeadingTarget", heading.getTarget().getDegrees());
+        SmartDashboard.putNumber("Drive/HeadingActual", actual.getDegrees());
+        SmartDashboard.putNumber("Drive/HeadingError", heading.getTarget().minus(actual).getDegrees());
+        SmartDashboard.putNumber("Drive/HeadingOmega", omega);
+        SmartDashboard.putNumber("Drive/CoastSecondsRemaining", heading.coastRemaining(now));
+        SmartDashboard.putNumber("Drive/SnapSecondsRemaining", heading.snapRemaining(now));
     }
 
     /**
@@ -344,5 +406,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         resetPose(pose);
     }
 
+
+    public void updateHeadingConstants() {
+        HeadingControllerConstants.updateConstants();
+        heading.applyConstants();
+        resetHeadingControl();
+    }
 
 }
