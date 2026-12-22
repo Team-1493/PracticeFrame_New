@@ -63,7 +63,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private double telecop_scale_Rot = teleop_fast_Rot;
 
     private static final double kStickDeadband = 0.1;
-    private static final double kMaxManualOmega = RotationsPerSecond.of(0.75).in(RadiansPerSecond);
     private final TeleopHeadingController heading = new TeleopHeadingController();
     private final SwerveRequest.FieldCentric teleopDrive = new SwerveRequest.FieldCentric()
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
@@ -243,8 +242,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private void driveTeleop(double forward, double left, double rotation) {
         // Apply the existing stick thresholds before control so small PID corrections reach Phoenix.
         boolean translating = Math.hypot(forward, left) > kStickDeadband;
-        double speed = translating ? TunerConstants.kSpeedAt12Volts.in(MetersPerSecond) : 0;
-        double manualOmega = Math.abs(rotation) > kStickDeadband ? rotation * kMaxManualOmega : 0;
+        double speed = translating ? SPEED_AT_12_VOLTS : 0;
+        double manualOmega = Math.abs(rotation) > kStickDeadband ? rotation * TELEOP_MAX_ANGULAR_RATE : 0;
 
         var state = getState();
         var actual = state.Pose.getRotation();
@@ -438,10 +437,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     public void updateDriveConstants() {
         DriveConstants.updateConstants();
-        teleop_fast_XY = DriveConstants.TELEOP_FAST_SCALE_XY;   
-        teleop_slow_XY = DriveConstants.TELEOP_SLOW_SCALE_XY;
-        teleop_fast_Rot = DriveConstants.TELEOP_FAST_SCALE_ROT;
-        teleop_slow_Rot = DriveConstants.TELEOP_SLOW_SCALE_ROT;
+        teleop_fast_XY = TELEOP_FAST_SCALE_XY;   
+        teleop_slow_XY = TELEOP_SLOW_SCALE_XY;
+        teleop_fast_Rot =TELEOP_FAST_SCALE_ROT;
+        teleop_slow_Rot =TELEOP_SLOW_SCALE_ROT;
         setFast();
     }
 
