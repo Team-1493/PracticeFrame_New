@@ -61,13 +61,15 @@ public class RobotContainer {
 
         // Camera test bindings. Uncomment the command you want to test.
         // A approaches tag 20. B and Start approach the largest visible front tag.
-        // joystick.a().whileTrue(new DriveToTag(drivetrain, 20, 1.0));
-        // joystick.b().whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
-        // joystick.start().whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.0));
+         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, 1.0));
+         joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
+
         // joystick.y().whileTrue(followMeCommand);
 
-        // The default command reacquires the new heading after field-centric reseeding.
+        // The set field centric forward
         joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+
+        // Reset the robot pose to (0,0,0) 
         joystick.button(7).onTrue(Commands.runOnce(() -> {
             if (RobotBase.isSimulation()) {
                 drivetrain.resetSimulationPose(new Pose2d());
