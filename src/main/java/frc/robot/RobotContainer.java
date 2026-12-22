@@ -19,9 +19,11 @@ import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.LaserCanSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
 import frc.robot.commands.DriveToTag;
+import frc.robot.commands.DriveToVisibleTag;
 
 public class RobotContainer {
 
@@ -30,6 +32,7 @@ public class RobotContainer {
     private final CommandXboxController joystick = new CommandXboxController(0);
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
+    private final LaserCanSubsystem laserCan = new LaserCanSubsystem();
     private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem(drivetrain, drivetrain::addVisionMeasurement);
     private final FollowMe followMeCommand = new FollowMe(drivetrain, vision);
 
@@ -54,8 +57,12 @@ public class RobotContainer {
         RobotModeTriggers.disabled().whileTrue(
                 drivetrain.applyRequest(() -> idle).ignoringDisable(true));
 
-        joystick.y().whileTrue(followMeCommand);
-        joystick.button(8).whileTrue(new DriveToTag(drivetrain, vision));
+        // Camera test bindings. Uncomment the command you want to test.
+        // A approaches tag 20. B and Start approach the largest visible front tag.
+        // joystick.a().whileTrue(new DriveToTag(drivetrain, 20, 1.0));
+        // joystick.b().whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
+        // joystick.start().whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.0));
+        // joystick.y().whileTrue(followMeCommand);
 
         // The default command reacquires the new heading after field-centric reseeding.
         joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
