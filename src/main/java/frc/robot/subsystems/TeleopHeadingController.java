@@ -90,4 +90,20 @@ final class TeleopHeadingController {
     Rotation2d getTarget() {
         return target;
     }
+
+    void applyConstants() {
+        controller.setPID(
+            HEADINGCONTROLLER_KP,
+            0,
+            HEADINGCONTROLLER_KD
+        );
+
+        controller.setConstraints(
+            new TrapezoidProfile.Constraints(
+                HEADINGCONTROLLER_VMAX,
+                MAX_ALPHA_RAD_PER_SEC_SQ
+            )
+        );
+    }
+
 }

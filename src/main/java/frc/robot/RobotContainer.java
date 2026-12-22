@@ -14,6 +14,7 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
+import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 
@@ -24,6 +25,7 @@ import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
+
 
 public class RobotContainer {
 
@@ -75,6 +77,10 @@ public class RobotContainer {
             drivetrain.resetHeadingControl();
         }));
 
+
+        joystick.button(8).onTrue(new InstantCommand(()->updateConstants()));
+
+
         drivetrain.registerTelemetry(logger::telemeterize);
     }
 
@@ -95,4 +101,9 @@ public class RobotContainer {
                 // Finally idle for the rest of auton
                 drivetrain.applyRequest(() -> idle));
     }
+
+    private void updateConstants() {
+        drivetrain.updateHeadingConstants();
+        
+    }   
 }

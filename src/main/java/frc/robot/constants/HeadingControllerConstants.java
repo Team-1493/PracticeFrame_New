@@ -8,29 +8,27 @@ public final class HeadingControllerConstants {
     public static double HEADINGCONTROLLER_KP = 8;
     public static double HEADINGCONTROLLER_KD = 0.0;
     public static double HEADINGCONTROLLER_VMAX = 4.0; // rad/s
-    public static final double MAX_ALPHA_RAD_PER_SEC_SQ = 8.0;
-    public static final double COAST_SECONDS = 0.5;
-    public static final double SNAP_SECONDS = 2.0;
-    public static double HEADINGCONTROLLER_TOLERANCE = 0.017;
-    public static double HEADINGCONTROLLER_RATE_TOLERANCE = 0.03;
-    public static double SNAP_AWAY_FROM_WALL_DISTANCE = 1.1;
-    public static double SNAP_WALL_SWING_CLEARANCE = 0.9;
-    public static double SNAP_FORCED_KP = 4;
-    public static double SNAP_FORCED_MIN_RATE = 0.35;
+    public static double MAX_ALPHA_RAD_PER_SEC_SQ = 8.0;
+    public static double COAST_SECONDS = 0.5;
+    public static double SNAP_SECONDS = 2.0;
+
 
     public static void updateConstants() {
-        HEADINGCONTROLLER_KP = SmartDashboard.getNumber("HeadingController kP", HEADINGCONTROLLER_KP);
-        HEADINGCONTROLLER_KD = SmartDashboard.getNumber("HeadingController kD", HEADINGCONTROLLER_KD);
-        HEADINGCONTROLLER_VMAX = SmartDashboard.getNumber("HeadingController Vmax", HEADINGCONTROLLER_VMAX);
-        HEADINGCONTROLLER_TOLERANCE = SmartDashboard.getNumber("HeadingController Tol", HEADINGCONTROLLER_TOLERANCE);
-        HEADINGCONTROLLER_RATE_TOLERANCE = SmartDashboard.getNumber("HeadingController Rate Tol", HEADINGCONTROLLER_RATE_TOLERANCE);
+        HEADINGCONTROLLER_KP = SmartDashboard.getNumber("Constants/HeadCont kP", HEADINGCONTROLLER_KP);
+        HEADINGCONTROLLER_KD = SmartDashboard.getNumber("Constants/HeadCont kD", HEADINGCONTROLLER_KD);
+        HEADINGCONTROLLER_VMAX = SmartDashboard.getNumber("Constants/HeadCont Vmax", HEADINGCONTROLLER_VMAX);
+        MAX_ALPHA_RAD_PER_SEC_SQ = SmartDashboard.getNumber("Constants/HeadCont Max Alpha", MAX_ALPHA_RAD_PER_SEC_SQ);
+        COAST_SECONDS = SmartDashboard.getNumber("Constants/HeadCont Coast Seconds", COAST_SECONDS);
+        SNAP_SECONDS = SmartDashboard.getNumber("Constants/HeadCont Snap Seconds", SNAP_SECONDS);
+
     }
 
     public static void writeConstantsDashboard() {
-        SmartDashboard.putNumber("HeadingController kP", HEADINGCONTROLLER_KP);
-        SmartDashboard.putNumber("HeadingController kD", HEADINGCONTROLLER_KD);
-        SmartDashboard.putNumber("HeadingController Vmax", HEADINGCONTROLLER_VMAX);
-        SmartDashboard.putNumber("HeadingController Tol", HEADINGCONTROLLER_TOLERANCE);
-        SmartDashboard.putNumber("HeadingController Rate Tol", HEADINGCONTROLLER_RATE_TOLERANCE);
+        SmartDashboard.putNumber("Constants/HeadCont kP", HEADINGCONTROLLER_KP);
+        SmartDashboard.putNumber("Constants/HeadCont kD", HEADINGCONTROLLER_KD);
+        SmartDashboard.putNumber("Constants/HeadCont Vmax", HEADINGCONTROLLER_VMAX);
+        SmartDashboard.putNumber("Constants/HeadCont Max Alpha", MAX_ALPHA_RAD_PER_SEC_SQ);
+        SmartDashboard.putNumber("Constants/HeadCont Coast Seconds", COAST_SECONDS);
+        SmartDashboard.putNumber("Constants/HeadCont Snap Seconds", SNAP_SECONDS);
     }
 }
