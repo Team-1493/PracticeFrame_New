@@ -29,6 +29,7 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.constants.HeadingControllerConstants;
+import frc.robot.constants.DriveConstants;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import edu.wpi.first.math.geometry.Twist2d;
@@ -52,6 +53,13 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
     /* Keep track if we've ever applied the operator perspective before or not */
     private boolean m_hasAppliedOperatorPerspective = false;
+
+    private double teleop_fast_XY = DriveConstants.TELEOP_FAST_SCALE_XY;
+    private double teleop_fast_Rot = DriveConstants.TELEOP_FAST_SCALE_ROT;
+    private double teleop_slow_XY = DriveConstants.TELEOP_SLOW_SCALE_XY;
+    private double teleop_slow_Rot = DriveConstants.TELEOP_SLOW_SCALE_ROT;
+    private double telecop_scale_XY = teleop_fast_XY;
+    private double telecop_scale_Rot = teleop_fast_Rot;
 
     private static final double kStickDeadband = 0.1;
     private static final double kMaxManualOmega = RotationsPerSecond.of(0.75).in(RadiansPerSecond);
@@ -207,7 +215,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         var idle = new SwerveRequest.Idle();
         setDefaultCommand(startRun(this::resetHeadingControl, () -> {
             if (DriverStation.isTeleopEnabled()) {
-                driveTeleop(forward.getAsDouble(), left.getAsDouble(), rotation.getAsDouble());
+                driveTeleop(forward.getAsDouble()*telecop_scale_XY, 
+                left.getAsDouble()*telecop_scale_XY, 
+                rotation.getAsDouble()*telecop_scale_Rot);
             } else {
                 setControl(idle);
             }
@@ -407,10 +417,32 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
 
 
+
+    public void setFast() {
+        telecop_scale_XY = teleop_fast_XY;
+        telecop_scale_Rot = teleop_fast_Rot;
+    }
+
+    public void setSlow() {
+        telecop_scale_XY = teleop_slow_XY;
+        telecop_scale_Rot = teleop_slow_Rot;    
+    }
+
+
     public void updateHeadingConstants() {
         HeadingControllerConstants.updateConstants();
         heading.applyConstants();
         resetHeadingControl();
     }
+
+    public void updateDriveConstants() {
+        DriveConstants.updateConstants();
+        teleop_fast_XY = DriveConstants.TELEOP_FAST_SCALE_XY;   
+        teleop_slow_XY = DriveConstants.TELEOP_SLOW_SCALE_XY;
+        teleop_fast_Rot = DriveConstants.TELEOP_FAST_SCALE_ROT;
+        teleop_slow_Rot = DriveConstants.TELEOP_SLOW_SCALE_ROT;
+        setFast();
+    }
+
 
 }

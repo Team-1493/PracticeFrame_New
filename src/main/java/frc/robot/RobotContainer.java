@@ -4,9 +4,11 @@
 
 package frc.robot;
 
+import static edu.wpi.first.units.Units.Joule;
 import static edu.wpi.first.units.Units.MetersPerSecond;
 
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonAnyFormatVisitor;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
 import edu.wpi.first.math.geometry.Pose2d;
@@ -39,7 +41,6 @@ public class RobotContainer {
     private final FollowMe followMeCommand = new FollowMe(drivetrain, vision);
 
     public RobotContainer() {
-        ConstantValues.getInstance();
         configureBindings();
     }
 
@@ -67,7 +68,10 @@ public class RobotContainer {
         // joystick.y().whileTrue(followMeCommand);
 
         // The set field centric forward
-        joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+        joystick.button(5).onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+
+        joystick.button(6).onTrue(drivetrain.runOnce(drivetrain::setSlow));
+        joystick.button(6).onFalse(drivetrain.runOnce(drivetrain::setFast));
 
         // Reset the robot pose to (0,0,0) 
         joystick.button(7).onTrue(Commands.runOnce(() -> {
@@ -106,6 +110,7 @@ public class RobotContainer {
 
     private void updateConstants() {
         drivetrain.updateHeadingConstants();
+        drivetrain.updateDriveConstants();
         
     }   
 }

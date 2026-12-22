@@ -10,10 +10,12 @@ public final class DriveConstants {
     public static double TELEOP_kV = 0;
     public static double TELEOP_kA = 0;
     public static double TELEOP_DEADBAND = 0.0025;
-    public static double TELEOP_MAX_ANGULAR_RATE = 1;
-    public static double TELEOP_SCALE_FACTOR_XY = 0.9;
-    public static double TELEOP_SCALE_FACTOR_ROT = 0.9;
+    public static double TELEOP_FAST_SCALE_XY = 0.75;
+    public static double TELEOP_FAST_SCALE_ROT = 0.6;
+    public static double TELEOP_SLOW_SCALE_XY = 0.5;
+    public static double TELEOP_SLOW_SCALE_ROT = 0.3;
     public static double SPEED_AT_12_VOLTS = 3.3;
+    public static double TELEOP_MAX_ANGULAR_RATE = 1;
 
     public static double AUTO_kP = 5.5;
     public static double AUTO_kS = 0.5;
@@ -31,8 +33,10 @@ public final class DriveConstants {
         AUTO_kA = SmartDashboard.getNumber("Drive Auto kA", AUTO_kA);
         TELEOP_DEADBAND = SmartDashboard.getNumber("Drive Teleop Deadband", TELEOP_DEADBAND);
         TELEOP_MAX_ANGULAR_RATE = SmartDashboard.getNumber("Drive Teleop MaxAngRate", TELEOP_MAX_ANGULAR_RATE);
-        TELEOP_SCALE_FACTOR_XY = SmartDashboard.getNumber("Drive Teleop Scale XY", TELEOP_SCALE_FACTOR_XY);
-        TELEOP_SCALE_FACTOR_ROT = SmartDashboard.getNumber("Drive Teleop Scale Rot", TELEOP_SCALE_FACTOR_ROT);
+        TELEOP_FAST_SCALE_XY = SmartDashboard.getNumber("Drive Fast Scale XY", TELEOP_FAST_SCALE_XY);
+        TELEOP_FAST_SCALE_ROT = SmartDashboard.getNumber("Drive Fast Scale Rot", TELEOP_FAST_SCALE_ROT);
+        TELEOP_SLOW_SCALE_XY = SmartDashboard.getNumber("Drive Slow Scale XY", TELEOP_SLOW_SCALE_XY);
+        TELEOP_SLOW_SCALE_ROT = SmartDashboard.getNumber("Drive Slow Scale Rot", TELEOP_SLOW_SCALE_ROT);
         SPEED_AT_12_VOLTS = SmartDashboard.getNumber("Drive Speed 12V", SPEED_AT_12_VOLTS);
     }
 
@@ -47,8 +51,10 @@ public final class DriveConstants {
         SmartDashboard.putNumber("Drive Auto kA", AUTO_kA);
         SmartDashboard.putNumber("Drive Teleop Deadband", TELEOP_DEADBAND);
         SmartDashboard.putNumber("Drive Teleop MaxAngRate", TELEOP_MAX_ANGULAR_RATE);
-        SmartDashboard.putNumber("Drive Teleop Scale XY", TELEOP_SCALE_FACTOR_XY);
-        SmartDashboard.putNumber("Drive Teleop Scale Rot", TELEOP_SCALE_FACTOR_ROT);
+        SmartDashboard.putNumber("Drive Fast Scale XY", TELEOP_FAST_SCALE_XY);
+        SmartDashboard.putNumber("Drive Fast Scale Rot", TELEOP_FAST_SCALE_ROT);
+        SmartDashboard.putNumber("Drive Slow Scale XY", TELEOP_SLOW_SCALE_XY);
+        SmartDashboard.putNumber("Drive Slow Scale Rot", TELEOP_SLOW_SCALE_ROT);
         SmartDashboard.putNumber("Drive Speed 12V", SPEED_AT_12_VOLTS);
     }
 }
