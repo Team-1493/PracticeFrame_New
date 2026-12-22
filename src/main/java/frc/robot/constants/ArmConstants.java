@@ -1,4 +1,4 @@
-package frc.robot;
+package frc.robot.constants;
 
 /** Angles are degrees above horizontal. Positive motor output must raise the arm. */
 public final class ArmConstants {

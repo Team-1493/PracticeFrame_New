@@ -58,7 +58,7 @@ The existing travel and pressure interlocks still apply independently of the che
 1. Support the arm mechanically and keep the robot disabled. Check the default CAN bus,
    TalonFX ID 10 and the placeholder CANcoder ID 10. Different device types may share
    the number. Confirm Phoenix Pro is active. Set the actual IDs in
-   [ArmConstants.java](src/main/java/frc/robot/ArmConstants.java).
+   [ArmConstants.java](src/main/java/frc/robot/constants/ArmConstants.java).
 2. Connect the two magnetic switches to the roboRIO, bottom DIO 0 and top DIO 1.
    The defaults expect normally closed contacts to ground that open at the stop.
    Check voltage compatibility and polarity. Change the constants to match the hardware.

@@ -1,6 +1,7 @@
 
 package frc.robot.subsystems.vision;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,9 +29,10 @@ import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.ConstantValues;
+import frc.robot.constants.LimelightConstants;
 import frc.robot.Robot;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
@@ -170,13 +172,30 @@ public class PhotonVisionSubsystem extends SubsystemBase {
         PhotonTrackedTarget target,
         double captureSeconds) {}
 
-    private Optional<FrontObservation> frontObservation =
-        Optional.empty();
+    private PhotonPipelineResult latestFrontFrame;
+    private static final double MAX_FRAME_AGE_SECONDS = 0.20;
 
     public Optional<FrontObservation> getFrontObservation() {
-        return frontObservation;
+        var frame = latestFrontFrame;
+        if (frame == null || !frame.hasTargets()) return Optional.empty();
+        return Optional.of(new FrontObservation(frame.getBestTarget(), frame.getTimestampSeconds()));
     }
 
+    public int getLargestFrontTagID() {
+        return largestTagID(latestFrontFrame, Timer.getFPGATimestamp());
+    }
+
+    static int largestTagID(PhotonPipelineResult frame, double now) {
+        if (frame == null) return -1;
+        double age = now - frame.getTimestampSeconds();
+        if (!Double.isFinite(age) || age < 0 || age > MAX_FRAME_AGE_SECONDS) return -1;
+
+        return frame.getTargets().stream()
+            .filter(t -> t.getFiducialId() > 0 && Double.isFinite(t.getArea()) && t.getArea() > 0)
+            .max(Comparator.comparingDouble(PhotonTrackedTarget::getArea))
+            .map(PhotonTrackedTarget::getFiducialId)
+            .orElse(-1);
+    }
 
     public Optional<PhotonTrackedTarget> getFrontTarget() {
 
@@ -369,9 +388,9 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     private void updateEstimationStdDevs(
             Optional<EstimatedRobotPose> estimatedPose, List<PhotonTrackedTarget> targets){
         if (estimatedPose.isEmpty()) {
-            curStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+            curStdDevs = LimelightConstants.kSingleTagStdDevs;
         } else {
-            var estStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+            var estStdDevs = LimelightConstants.kSingleTagStdDevs;
             int numTags = 0;
             double avgDist = 0;
 
@@ -391,10 +410,10 @@ public class PhotonVisionSubsystem extends SubsystemBase {
                                 .getTranslation());
             }
             if (numTags == 0) {
-                curStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+                curStdDevs = LimelightConstants.kSingleTagStdDevs;
             } else {
                 avgDist /= numTags;
-                if (numTags > 1) estStdDevs = ConstantValues.LimelightConstants.kMultiTagStdDevs;
+                if (numTags > 1) estStdDevs = LimelightConstants.kMultiTagStdDevs;
                 if (numTags == 1 && avgDist > 3)
                     estStdDevs = 
                         VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
@@ -412,13 +431,8 @@ public class PhotonVisionSubsystem extends SubsystemBase {
 
         for (var result : frontCamera.getAllUnreadResults()) {
 
-        // Save the target and timestamp from the same camera frame.
-            frontObservation = result.hasTargets()
-                ? Optional.of(
-                    new FrontObservation(
-                        result.getBestTarget(),
-                        result.getTimestampSeconds()))
-                : Optional.empty();
+            // An empty frame must also replace the previous detections.
+            latestFrontFrame = result;
 
             visionEst = pe.estimateCoprocMultiTagPose(result);
             if (visionEst.isEmpty()) {

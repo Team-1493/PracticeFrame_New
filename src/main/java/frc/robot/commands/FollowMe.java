@@ -15,7 +15,7 @@ import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
-import frc.robot.ConstantValues;
+import frc.robot.constants.FollowerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 public class FollowMe extends Command {
@@ -28,19 +28,19 @@ public class FollowMe extends Command {
     private final double MAX_ROT = 3;
 
     private final PIDController forwardPID = new PIDController(
-        ConstantValues.FollowerConstants.FORWARD_KP,
-        ConstantValues.FollowerConstants.FORWARD_KI,
-        ConstantValues.FollowerConstants.FORWARD_KD
+        FollowerConstants.FORWARD_KP,
+        FollowerConstants.FORWARD_KI,
+        FollowerConstants.FORWARD_KD
     );
     private final PIDController strafePID = new PIDController(
-        ConstantValues.FollowerConstants.STRAFE_KP,
-        ConstantValues.FollowerConstants.STRAFE_KI,
-        ConstantValues.FollowerConstants.STRAFE_KD
+        FollowerConstants.STRAFE_KP,
+        FollowerConstants.STRAFE_KI,
+        FollowerConstants.STRAFE_KD
     );
     private final PIDController yawPID = new PIDController(
-        ConstantValues.FollowerConstants.YAW_KP,
-        ConstantValues.FollowerConstants.YAW_KI,
-        ConstantValues.FollowerConstants.YAW_KD
+        FollowerConstants.YAW_KP,
+        FollowerConstants.YAW_KI,
+        FollowerConstants.YAW_KD
     );
 
     private final SwerveRequest.RobotCentric driveRequest = new SwerveRequest.RobotCentric();
@@ -56,21 +56,21 @@ public class FollowMe extends Command {
     }
     @Override
     public void initialize() {
-        double currentForwardP = SmartDashboard.getNumber("Follower ForwardKP", ConstantValues.FollowerConstants.FORWARD_KP);
-        double currentForwardI = SmartDashboard.getNumber("Follower ForwardKI", ConstantValues.FollowerConstants.FORWARD_KI);
-        double currentForwardD = SmartDashboard.getNumber("Follower ForwardKD", ConstantValues.FollowerConstants.FORWARD_KD);
+        double currentForwardP = SmartDashboard.getNumber("Follower ForwardKP", FollowerConstants.FORWARD_KP);
+        double currentForwardI = SmartDashboard.getNumber("Follower ForwardKI", FollowerConstants.FORWARD_KI);
+        double currentForwardD = SmartDashboard.getNumber("Follower ForwardKD", FollowerConstants.FORWARD_KD);
         forwardPID.setP(currentForwardP);
         forwardPID.setI(currentForwardI);
         forwardPID.setD(currentForwardD);
-        double currentStrafeP = SmartDashboard.getNumber("Follower StrafeKP", ConstantValues.FollowerConstants.STRAFE_KP);
-        double currentStrafeI = SmartDashboard.getNumber("Follower StrafeKI", ConstantValues.FollowerConstants.STRAFE_KI);
-        double currentStrafeD = SmartDashboard.getNumber("Follower StrafeKD", ConstantValues.FollowerConstants.STRAFE_KD);
+        double currentStrafeP = SmartDashboard.getNumber("Follower StrafeKP", FollowerConstants.STRAFE_KP);
+        double currentStrafeI = SmartDashboard.getNumber("Follower StrafeKI", FollowerConstants.STRAFE_KI);
+        double currentStrafeD = SmartDashboard.getNumber("Follower StrafeKD", FollowerConstants.STRAFE_KD);
         strafePID.setP(currentStrafeP);
         strafePID.setI(currentStrafeI);
         strafePID.setD(currentStrafeD);
-        double currentYawP = SmartDashboard.getNumber("Follower YawKP", ConstantValues.FollowerConstants.YAW_KP);
-        double currentYawI = SmartDashboard.getNumber("Follower YawKI", ConstantValues.FollowerConstants.YAW_KI);
-        double currentYawD = SmartDashboard.getNumber("Follower YawKD", ConstantValues.FollowerConstants.YAW_KD);
+        double currentYawP = SmartDashboard.getNumber("Follower YawKP", FollowerConstants.YAW_KP);
+        double currentYawI = SmartDashboard.getNumber("Follower YawKI", FollowerConstants.YAW_KI);
+        double currentYawD = SmartDashboard.getNumber("Follower YawKD", FollowerConstants.YAW_KD);
         yawPID.setP(currentYawP);
         yawPID.setI(currentYawI);
         yawPID.setD(currentYawD);

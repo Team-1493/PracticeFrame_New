@@ -1,6 +1,6 @@
 package frc.robot.subsystems;
 
-import static frc.robot.ArmConstants.*;
+import static frc.robot.constants.ArmConstants.*;
 
 import java.util.function.BooleanSupplier;
 

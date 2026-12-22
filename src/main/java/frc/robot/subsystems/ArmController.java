@@ -1,6 +1,6 @@
 package frc.robot.subsystems;
 
-import static frc.robot.ArmConstants.*;
+import static frc.robot.constants.ArmConstants.*;
 
 /** One preset at a time. A fault requires a fresh preset request. */
 final class ArmController {

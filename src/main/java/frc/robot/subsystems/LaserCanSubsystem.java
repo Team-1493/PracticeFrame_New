@@ -1,0 +1,70 @@
+package frc.robot.subsystems;
+
+import au.grapplerobotics.ConfigurationFailedException;
+import au.grapplerobotics.LaserCan;
+import au.grapplerobotics.interfaces.LaserCanInterface;
+import au.grapplerobotics.simulation.MockLaserCan;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj2.command.SubsystemBase;
+
+/** Short-range distance from the LaserCAN sensor face to the target. */
+public class LaserCanSubsystem extends SubsystemBase {
+    private static final int CAN_ID = 1;
+
+    private final LaserCanInterface sensor;
+    private double distanceMeters = Double.NaN;
+
+    public LaserCanSubsystem() {
+        this(RobotBase.isReal() ? new LaserCan(CAN_ID) : new MockLaserCan());
+    }
+
+    LaserCanSubsystem(LaserCanInterface sensor) {
+        this.sensor = sensor;
+        try {
+            sensor.setRangingMode(LaserCan.RangingMode.SHORT);
+            // Center the full 16 x 16 field of view at (8, 8).
+            sensor.setRegionOfInterest(new LaserCan.RegionOfInterest(8, 8, 16, 16));
+            sensor.setTimingBudget(LaserCan.TimingBudget.TIMING_BUDGET_33MS);
+        } catch (ConfigurationFailedException e) {
+            DriverStation.reportWarning("LaserCAN " + CAN_ID + " configuration failed: " + e.getMessage(), false);
+        }
+    }
+
+    @Override
+    public void periodic() {
+        var measurement = sensor.getMeasurement();
+        if (measurement != null && measurement.status == LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT
+                && !measurement.is_long && measurement.distance_mm > 0) {
+            distanceMeters = measurement.distance_mm / 1000.0;
+        } else {
+            distanceMeters = Double.NaN;
+        }
+
+        SmartDashboard.putBoolean("LaserCAN/Valid", hasValidMeasurement());
+        SmartDashboard.putNumber("LaserCAN/DistanceMeters", distanceMeters);
+    }
+
+    /**
+     * Returns the latest short-range distance in meters, or NaN if unavailable.
+     * The Grapple driver can repeat the last frame for up to 500 ms after CAN loss.
+     */
+    public double getDistanceMeters() {
+        return distanceMeters;
+    }
+
+    public boolean hasValidMeasurement() {
+        return Double.isFinite(distanceMeters);
+    }
+
+    /** Checks the sensor-to-target gap for a positioning command. */
+    public boolean isAtDistance(double targetMeters, double toleranceMeters) {
+        return hasValidMeasurement() && Math.abs(distanceMeters - targetMeters) <= toleranceMeters;
+    }
+
+    /** Returns false when no valid reading is available. */
+    public boolean isObjectWithin(double maxDistanceMeters) {
+        return hasValidMeasurement() && distanceMeters <= maxDistanceMeters;
+    }
+}

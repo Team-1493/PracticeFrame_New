@@ -2,7 +2,7 @@ package frc.robot.subsystems;
 
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import com.ctre.phoenix6.hardware.TalonFX;
-import frc.robot.ConstantValues;
+import frc.robot.constants.IntakeConstants;
 import com.ctre.phoenix6.controls.NeutralOut;
 
 public class IntakeSystem extends SubsystemBase {
@@ -26,7 +26,7 @@ public class IntakeSystem extends SubsystemBase {
     
     public void startConveyor() {
         conveyorMotor.setVoltage(
-            ConstantValues.IntakeConstants.INTAKE_CONVEYOR_VOLTAGE
+            IntakeConstants.INTAKE_CONVEYOR_VOLTAGE
         );
     }
     public void stopConveyor() {
@@ -36,7 +36,7 @@ public class IntakeSystem extends SubsystemBase {
     }
     public void startConveyorReverse() {
         conveyorMotor.setVoltage(
-            -ConstantValues.IntakeConstants.INTAKE_CONVEYOR_VOLTAGE
+            -IntakeConstants.INTAKE_CONVEYOR_VOLTAGE
         );
     }
 

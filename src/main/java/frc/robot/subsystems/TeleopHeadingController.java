@@ -1,6 +1,6 @@
 package frc.robot.subsystems;
 
-import static frc.robot.ConstantValues.HeadingControllerConstants.*;
+import static frc.robot.constants.HeadingControllerConstants.*;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ProfiledPIDController;
