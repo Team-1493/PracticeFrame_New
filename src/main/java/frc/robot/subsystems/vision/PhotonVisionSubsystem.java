@@ -32,7 +32,7 @@ import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.ConstantValues;
+import frc.robot.constants.LimelightConstants;
 import frc.robot.Robot;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
@@ -388,9 +388,9 @@ public class PhotonVisionSubsystem extends SubsystemBase {
     private void updateEstimationStdDevs(
             Optional<EstimatedRobotPose> estimatedPose, List<PhotonTrackedTarget> targets){
         if (estimatedPose.isEmpty()) {
-            curStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+            curStdDevs = LimelightConstants.kSingleTagStdDevs;
         } else {
-            var estStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+            var estStdDevs = LimelightConstants.kSingleTagStdDevs;
             int numTags = 0;
             double avgDist = 0;
 
@@ -410,10 +410,10 @@ public class PhotonVisionSubsystem extends SubsystemBase {
                                 .getTranslation());
             }
             if (numTags == 0) {
-                curStdDevs = ConstantValues.LimelightConstants.kSingleTagStdDevs;
+                curStdDevs = LimelightConstants.kSingleTagStdDevs;
             } else {
                 avgDist /= numTags;
-                if (numTags > 1) estStdDevs = ConstantValues.LimelightConstants.kMultiTagStdDevs;
+                if (numTags > 1) estStdDevs = LimelightConstants.kMultiTagStdDevs;
                 if (numTags == 1 && avgDist > 3)
                     estStdDevs = 
                         VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);

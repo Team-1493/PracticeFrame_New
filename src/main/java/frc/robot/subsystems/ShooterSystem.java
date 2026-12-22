@@ -15,7 +15,7 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.controls.NeutralOut;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 
-import frc.robot.ConstantValues;
+import frc.robot.constants.ShooterConstants;
 
 public class ShooterSystem extends SubsystemBase {
 
@@ -109,11 +109,11 @@ public class ShooterSystem extends SubsystemBase {
 
         // Configure leader motor
         leaderCfg.Slot0.kV =
-            ConstantValues.ShooterConstants.LEADER_KV;
+            ShooterConstants.LEADER_KV;
         leaderCfg.Slot0.kP =
-            ConstantValues.ShooterConstants.LEADER_KP;
+            ShooterConstants.LEADER_KP;
         leaderCfg.Slot0.kS =
-            ConstantValues.ShooterConstants.LEADER_KS;
+            ShooterConstants.LEADER_KS;
 
         leaderCfg.CurrentLimits.StatorCurrentLimitEnable = true;
         leaderCfg.CurrentLimits.StatorCurrentLimit = 100;
@@ -122,19 +122,19 @@ public class ShooterSystem extends SubsystemBase {
 
         // Configure feeder motors
         feederCfg.Slot0.kV =
-            ConstantValues.ShooterConstants.FEEDER_KV;
+            ShooterConstants.FEEDER_KV;
         feederCfg.Slot0.kP =
-            ConstantValues.ShooterConstants.FEEDER_KP;
+            ShooterConstants.FEEDER_KP;
 
         feederMotor.getConfigurator().apply(feederCfg);
         feeder2Motor.getConfigurator().apply(feederCfg);
 
         // Load constants
         conveyorVelocity =
-            ConstantValues.ShooterConstants.CONVEYOR_VELOCITY;
+            ShooterConstants.CONVEYOR_VELOCITY;
 
         velocity =
-            ConstantValues.ShooterConstants.SHOOTING_VELOCITY;
+            ShooterConstants.SHOOTING_VELOCITY;
 
         // Set status signal update frequencies
         leaderMotor.getVelocity().setUpdateFrequency(200);
@@ -251,7 +251,7 @@ public class ShooterSystem extends SubsystemBase {
             SmartDashboard.getNumber("Leader KP", 0);
 
         leaderCfg.Slot0.kS =
-            ConstantValues.ShooterConstants.LEADER_KS;
+            ShooterConstants.LEADER_KS;
 
         leaderMotor.getConfigurator().apply(leaderCfg);
 
