@@ -9,7 +9,7 @@ public final class DriveConstants {
     public static double TELEOP_FAST_SCALE_ROT = 0.6;
     public static double TELEOP_SLOW_SCALE_XY = 0.3;
     public static double TELEOP_SLOW_SCALE_ROT = 0.3;
-    public static double TELEOP_MAX_ANGULAR_RATE = 3;
+    public static double TELEOP_MAX_ANGULAR_RATE = 4.7;
     public static double SPEED_AT_12_VOLTS = 3.3;
 
 
@@ -39,7 +39,7 @@ public final class DriveConstants {
         TELEOP_FAST_SCALE_ROT = SmartDashboard.getNumber("constants/Drive/Teleop Fast Scale Rot", TELEOP_FAST_SCALE_ROT);
         TELEOP_SLOW_SCALE_XY = SmartDashboard.getNumber("constants/Drive/Teleop Slow Scale XY", TELEOP_SLOW_SCALE_XY);
         TELEOP_SLOW_SCALE_ROT = SmartDashboard.getNumber("constants/Drive/Teleop Slow Scale Rot", TELEOP_SLOW_SCALE_ROT);
-        SPEED_AT_12_VOLTS = SmartDashboard.getNumber("constants/Drive/Speed 12V", SPEED_AT_12_VOLTS);
+        SPEED_AT_12_VOLTS = SmartDashboard.getNumber("constants/Drive/Teleop Speed 12V", SPEED_AT_12_VOLTS);
     }
 
     public static void writeConstantsDashboard() {
