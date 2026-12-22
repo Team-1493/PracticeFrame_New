@@ -25,6 +25,9 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.LaserCanSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
+import frc.robot.constants.DriveConstants;
+import frc.robot.constants.HeadingControllerConstants;
+import frc.robot.constants.LimelightConstants;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
 
@@ -41,6 +44,9 @@ public class RobotContainer {
     private final FollowMe followMeCommand = new FollowMe(drivetrain, vision);
 
     public RobotContainer() {
+        DriveConstants.writeConstantsDashboard();
+        LimelightConstants.writeConstantsDashboard();
+        HeadingControllerConstants.writeConstantsDashboard();
         configureBindings();
     }
 
@@ -62,7 +68,7 @@ public class RobotContainer {
 
         // Camera test bindings. Uncomment the command you want to test.
         // A approaches tag 20. B and Start approach the largest visible front tag.
-         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, 1.0));
+         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, 1.5));
          joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
 
         // joystick.y().whileTrue(followMeCommand);

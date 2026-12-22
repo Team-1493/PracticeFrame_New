@@ -30,6 +30,7 @@ import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.DriveConstants;
+import static  frc.robot.constants.DriveConstants.*;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import edu.wpi.first.math.geometry.Twist2d;
@@ -54,10 +55,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     /* Keep track if we've ever applied the operator perspective before or not */
     private boolean m_hasAppliedOperatorPerspective = false;
 
-    private double teleop_fast_XY = DriveConstants.TELEOP_FAST_SCALE_XY;
-    private double teleop_fast_Rot = DriveConstants.TELEOP_FAST_SCALE_ROT;
-    private double teleop_slow_XY = DriveConstants.TELEOP_SLOW_SCALE_XY;
-    private double teleop_slow_Rot = DriveConstants.TELEOP_SLOW_SCALE_ROT;
+    private double teleop_fast_XY = TELEOP_FAST_SCALE_XY;
+    private double teleop_fast_Rot = TELEOP_FAST_SCALE_ROT;
+    private double teleop_slow_XY = TELEOP_SLOW_SCALE_XY;
+    private double teleop_slow_Rot = TELEOP_SLOW_SCALE_ROT;
     private double telecop_scale_XY = teleop_fast_XY;
     private double telecop_scale_Rot = teleop_fast_Rot;
 
@@ -254,13 +255,13 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
                 .withVelocityY(left * speed)
                 .withRotationalRate(omega));
 
-        SmartDashboard.putString("Drive/HeadingState", heading.getState().name());
-        SmartDashboard.putNumber("Drive/HeadingTarget", heading.getTarget().getDegrees());
-        SmartDashboard.putNumber("Drive/HeadingActual", actual.getDegrees());
-        SmartDashboard.putNumber("Drive/HeadingError", heading.getTarget().minus(actual).getDegrees());
-        SmartDashboard.putNumber("Drive/HeadingOmega", omega);
-        SmartDashboard.putNumber("Drive/CoastSecondsRemaining", heading.coastRemaining(now));
-        SmartDashboard.putNumber("Drive/SnapSecondsRemaining", heading.snapRemaining(now));
+        SmartDashboard.putString("Drive/HeadState", heading.getState().name());
+        SmartDashboard.putNumber("Drive/HeadTarget", heading.getTarget().getDegrees());
+        SmartDashboard.putNumber("Drive/HeadActual", actual.getDegrees());
+        SmartDashboard.putNumber("Drive/HeadError", heading.getTarget().minus(actual).getDegrees());
+        SmartDashboard.putNumber("Drive/HeadOmega", omega);
+        SmartDashboard.putNumber("Drive/HeadCoastSecRemaining", heading.coastRemaining(now));
+        SmartDashboard.putNumber("Drive/HeadSnapSecRemaining", heading.snapRemaining(now));
     }
 
     /**

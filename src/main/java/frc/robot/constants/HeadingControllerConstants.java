@@ -14,21 +14,21 @@ public final class HeadingControllerConstants {
 
 
     public static void updateConstants() {
-        HEADINGCONTROLLER_KP = SmartDashboard.getNumber("Constants/HeadCont kP", HEADINGCONTROLLER_KP);
-        HEADINGCONTROLLER_KD = SmartDashboard.getNumber("Constants/HeadCont kD", HEADINGCONTROLLER_KD);
-        HEADINGCONTROLLER_VMAX = SmartDashboard.getNumber("Constants/HeadCont Vmax", HEADINGCONTROLLER_VMAX);
-        MAX_ALPHA_RAD_PER_SEC_SQ = SmartDashboard.getNumber("Constants/HeadCont Max Alpha", MAX_ALPHA_RAD_PER_SEC_SQ);
-        COAST_SECONDS = SmartDashboard.getNumber("Constants/HeadCont Coast Seconds", COAST_SECONDS);
-        SNAP_SECONDS = SmartDashboard.getNumber("Constants/HeadCont Snap Seconds", SNAP_SECONDS);
+        HEADINGCONTROLLER_KP = SmartDashboard.getNumber("Constants/HeadCont/Heading kP", HEADINGCONTROLLER_KP);
+        HEADINGCONTROLLER_KD = SmartDashboard.getNumber("Constants/HeadCont/Heading kD", HEADINGCONTROLLER_KD);
+        HEADINGCONTROLLER_VMAX = SmartDashboard.getNumber("Constants/HeadCont/Heading Vmax", HEADINGCONTROLLER_VMAX);
+        MAX_ALPHA_RAD_PER_SEC_SQ = SmartDashboard.getNumber("Constants/HeadCont/Heading Max Alpha", MAX_ALPHA_RAD_PER_SEC_SQ);
+        COAST_SECONDS = SmartDashboard.getNumber("Constants/HeadCont/Heading Coast Seconds", COAST_SECONDS);
+        SNAP_SECONDS = SmartDashboard.getNumber("Constants/HeadCont/Heading Snap Seconds", SNAP_SECONDS);
 
     }
 
     public static void writeConstantsDashboard() {
-        SmartDashboard.putNumber("Constants/HeadCont kP", HEADINGCONTROLLER_KP);
-        SmartDashboard.putNumber("Constants/HeadCont kD", HEADINGCONTROLLER_KD);
-        SmartDashboard.putNumber("Constants/HeadCont Vmax", HEADINGCONTROLLER_VMAX);
-        SmartDashboard.putNumber("Constants/HeadCont Max Alpha", MAX_ALPHA_RAD_PER_SEC_SQ);
-        SmartDashboard.putNumber("Constants/HeadCont Coast Seconds", COAST_SECONDS);
-        SmartDashboard.putNumber("Constants/HeadCont Snap Seconds", SNAP_SECONDS);
+        SmartDashboard.putNumber("Constants/HeadCont/Heading kP", HEADINGCONTROLLER_KP);
+        SmartDashboard.putNumber("Constants/HeadCont/Heading kD", HEADINGCONTROLLER_KD);
+        SmartDashboard.putNumber("Constants/HeadCont/Heading Vmax", HEADINGCONTROLLER_VMAX);
+        SmartDashboard.putNumber("Constants/HeadCont/Heading Max Alpha", MAX_ALPHA_RAD_PER_SEC_SQ);
+        SmartDashboard.putNumber("Constants/HeadCont/Heading Coast Seconds", COAST_SECONDS);
+        SmartDashboard.putNumber("Constants/HeadCont/Heading Snap Seconds", SNAP_SECONDS);
     }
 }
