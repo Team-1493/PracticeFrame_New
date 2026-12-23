@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import org.photonvision.targeting.PhotonTrackedTarget;
 
+import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import edu.wpi.first.math.MathUtil;
@@ -43,8 +44,11 @@ public class FollowMe extends Command {
         FollowerConstants.YAW_KD
     );
 
-    private final SwerveRequest.RobotCentric driveRequest = new SwerveRequest.RobotCentric();
+    private final SwerveRequest.RobotCentric driveRequest = new SwerveRequest.RobotCentric().
+    withDriveRequestType( DriveRequestType.Velocity);
     
+
+
     public FollowMe(CommandSwerveDrivetrain drivetrain, PhotonVisionSubsystem vision) {
         this.drivetrain = drivetrain;
         this.vision = vision;

@@ -4,6 +4,8 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import com.ctre.phoenix6.swerve.SwerveRequest;
+import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.filter.Debouncer;
@@ -26,7 +28,8 @@ public class DriveToPose extends Command {
 
     private final CommandSwerveDrivetrain drivetrain;
     private final Supplier<Optional<Pose2d>> goalSupplier;
-    private final SwerveRequest.RobotCentric drive = new SwerveRequest.RobotCentric();
+    private final SwerveRequest.RobotCentric drive = new SwerveRequest.RobotCentric().
+      withDriveRequestType( DriveRequestType.Velocity);
 
     private final ProfiledPIDController translation = new ProfiledPIDController(
         3, 0, 0, new TrapezoidProfile.Constraints(MAX_SPEED, PROFILE_MAX_ACCEL));
