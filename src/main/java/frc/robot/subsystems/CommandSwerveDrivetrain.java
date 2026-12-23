@@ -8,7 +8,11 @@ import java.util.function.Supplier;
 
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
+import com.ctre.phoenix6.configs.Slot0Configs;
+import com.ctre.phoenix6.configs.Slot1Configs;
+import com.ctre.phoenix6.configs.TalonFXConfigurator;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
+import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
@@ -31,7 +35,6 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.DriveConstants;
 import static  frc.robot.constants.DriveConstants.*;
-import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import edu.wpi.first.math.geometry.Twist2d;
 
@@ -62,10 +65,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private double telecop_scale_XY = teleop_fast_XY;
     private double telecop_scale_Rot = teleop_fast_Rot;
 
-    private static final double kStickDeadband = 0.1;
     private final TeleopHeadingController heading = new TeleopHeadingController();
     private final SwerveRequest.FieldCentric teleopDrive = new SwerveRequest.FieldCentric()
-            .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
+            .withDriveRequestType(DriveRequestType.Velocity);
 
     /* Swerve requests to apply during SysId characterization */
     private final SwerveRequest.SysIdSwerveTranslation m_translationCharacterization = new SwerveRequest.SysIdSwerveTranslation();
@@ -241,9 +243,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     private void driveTeleop(double forward, double left, double rotation) {
         // Apply the existing stick thresholds before control so small PID corrections reach Phoenix.
-        boolean translating = Math.hypot(forward, left) > kStickDeadband;
+        boolean translating = Math.hypot(forward, left) > TELEOP_DEADBAND;
         double speed = translating ? SPEED_AT_12_VOLTS : 0;
-        double manualOmega = Math.abs(rotation) > kStickDeadband ? rotation * TELEOP_MAX_ANGULAR_RATE : 0;
+        double manualOmega = Math.abs(rotation) > TELEOP_DEADBAND ? rotation * TELEOP_MAX_ANGULAR_RATE : 0;
 
         var state = getState();
         var actual = state.Pose.getRotation();
@@ -437,12 +439,42 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     public void updateDriveConstants() {
         DriveConstants.updateConstants();
+        updateDriveScaleConstants();
+        updateDrivePIDConstants();
+    }
+
+    private void updateDriveScaleConstants() {
         teleop_fast_XY = TELEOP_FAST_SCALE_XY;   
         teleop_slow_XY = TELEOP_SLOW_SCALE_XY;
         teleop_fast_Rot =TELEOP_FAST_SCALE_ROT;
-        teleop_slow_Rot =TELEOP_SLOW_SCALE_ROT;
+        teleop_slow_Rot =TELEOP_SLOW_SCALE_ROT; 
         setFast();
     }
+
+    private void updateDrivePIDConstants() {
+            Slot0Configs slot0ConfigsTeleop = new Slot0Configs();
+            slot0ConfigsTeleop.kP = TELEOP_kP;
+            slot0ConfigsTeleop.kS = TELEOP_kS;
+            slot0ConfigsTeleop.kV = TELEOP_kV;
+            slot0ConfigsTeleop.kA = TELEOP_kA;
+
+            System.out.println("**************************  "+TELEOP_kP);
+            System.out.println("**************************  "+TELEOP_kA);
+
+            Slot1Configs slot1ConfigsAuto = new Slot1Configs();
+            slot1ConfigsAuto.kP = AUTO_kP;
+            slot1ConfigsAuto.kS = AUTO_kS;
+            slot1ConfigsAuto.kV = AUTO_kV;
+            slot1ConfigsAuto.kA = AUTO_kA;
+
+
+        for (int i = 0; i < 4; i++) {
+            TalonFXConfigurator cfg = this.getModule(i).getDriveMotor().getConfigurator();
+            cfg.apply(slot0ConfigsTeleop);
+            cfg.apply(slot1ConfigsAuto);
+            
+        }   
+    }       
 
 
 }
