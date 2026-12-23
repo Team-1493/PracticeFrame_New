@@ -30,6 +30,8 @@ class LaserAlignmentSimulationTest {
     private final LaserCanSimulation sim = new LaserCanSimulation(tag, new Transform2d(0.35, 0, Rotation2d.kZero));
     private Pose2d truth = tag.transformBy(new Transform2d(2, -0.20, Rotation2d.kPi));
     private double now;
+    private double minHandoffVx;
+    private double transferDeltaVx;
 
     @BeforeAll
     static void initializeHal() {
@@ -45,7 +47,14 @@ class LaserAlignmentSimulationTest {
     }
 
     private void runApproach(boolean disconnectAfterHandoff) {
+        runApproach(disconnectAfterHandoff, 1.0);
+    }
+
+    private void runApproach(boolean disconnectAfterHandoff, double response) {
         sensor.setSimDistanceSupplier(() -> sim.sample(truth, now));
+        minHandoffVx = Double.POSITIVE_INFINITY;
+        transferDeltaVx = Double.NaN;
+        var measured = new ChassisSpeeds();
         var speeds = new ChassisSpeeds();
         control.reset(DriveToTag.goalForTag(20, 0.50), truth, speeds, 0);
         for (int i = 1; i <= 250 && control.getResult() == RUNNING; i++) {
@@ -54,9 +63,22 @@ class LaserAlignmentSimulationTest {
                 SmartDashboard.putBoolean("LaserCAN/Sim/Disconnected", true);
             }
             sensor.periodic();
-            speeds = control.calculate(truth, speeds, now);
-            truth = truth.exp(new Twist2d(speeds.vxMetersPerSecond * 0.02,
-                speeds.vyMetersPerSecond * 0.02, speeds.omegaRadiansPerSecond * 0.02));
+            var previousPhase = control.getPhase();
+            double previousVx = speeds.vxMetersPerSecond;
+            speeds = control.calculate(truth, measured, now);
+            if (truth.getX() >= 3.04 && truth.getX() <= 3.15) {
+                minHandoffVx = Math.min(minHandoffVx, speeds.vxMetersPerSecond);
+            }
+            if (previousPhase == DrivePhase.APPROACH && control.getPhase() == DrivePhase.PRECISION) {
+                transferDeltaVx = Math.abs(speeds.vxMetersPerSecond - previousVx);
+                assertTrue(Math.hypot(measured.vxMetersPerSecond, measured.vyMetersPerSecond) <= 0.25);
+            }
+            // First-order response allows measured velocity to lag the command.
+            measured.vxMetersPerSecond += response * (speeds.vxMetersPerSecond - measured.vxMetersPerSecond);
+            measured.vyMetersPerSecond += response * (speeds.vyMetersPerSecond - measured.vyMetersPerSecond);
+            measured.omegaRadiansPerSecond = speeds.omegaRadiansPerSecond;
+            truth = truth.exp(new Twist2d(measured.vxMetersPerSecond * 0.02,
+                measured.vyMetersPerSecond * 0.02, measured.omegaRadiansPerSecond * 0.02));
         }
         assertEquals(0, speeds.vxMetersPerSecond);
         assertEquals(0, speeds.vyMetersPerSecond);
@@ -67,9 +89,20 @@ class LaserAlignmentSimulationTest {
     void nominalWall() {
         runApproach(false);
         assertEquals(SUCCESS, control.getResult());
+        assertTrue(minHandoffVx > 0.20);
+        assertTrue(transferDeltaVx < 0.03);
         assertEquals(3.50, truth.getX(), 0.005);
         assertEquals(4, truth.getY(), 0.015);
         assertEquals(0.15, sensor.getFreshDistanceMeters(), 0.005);
+    }
+
+    @Test
+    void rollingHandoffWithDrivetrainLag() {
+        runApproach(false, 0.25);
+        assertEquals(SUCCESS, control.getResult());
+        assertTrue(minHandoffVx > 0.20);
+        assertTrue(transferDeltaVx < 0.03);
+        assertEquals(3.50, truth.getX(), 0.005);
     }
 
     @Test

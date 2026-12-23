@@ -27,6 +27,7 @@ final class PoseDriveController {
     private static final double MAX_LATERAL_ERROR = 0.10;
     private static final double MAX_HANDOFF_ANGLE = Math.toRadians(5);
     private static final double MAX_HANDOFF_SPEED = 0.5;
+    private static final double SPEED_MATCH_TIME = 0.20;
 
     private static final double OVERALL_TIMEOUT = 5.0;
     private static final double ACQUIRE_TIMEOUT = 1.0;
@@ -48,7 +49,7 @@ final class PoseDriveController {
     private double omega;
     private double startTime, lastTime;
     // NaN means this window has not started. Only the debounce windows can restart.
-    private double acquisitionStart, handoffSince, settlingStart, alignedSince;
+    private double acquisitionStart, plausibleSince, settlingStart, alignedSince;
     private DrivePhase phase = DrivePhase.APPROACH;
     private DriveResult result = DriveResult.RUNNING;
 
@@ -70,7 +71,7 @@ final class PoseDriveController {
         result = DriveResult.RUNNING;
         phase = DrivePhase.APPROACH;
         startTime = lastTime = now;
-        acquisitionStart = handoffSince = settlingStart = alignedSince = Double.NaN;
+        acquisitionStart = plausibleSince = settlingStart = alignedSince = Double.NaN;
         if (target.isEmpty()) {
             result = DriveResult.NO_TARGET;
             return;
@@ -122,7 +123,7 @@ final class PoseDriveController {
                 && Math.abs(offset.getY()) <= 5 * LATERAL_TOLERANCE;
         } else {
             var error = approach.getTranslation().minus(pose.getTranslation());
-            desired = approachVelocity(error);
+            desired = approachVelocity(error, now);
             // Arriving at the handoff point is never success in laser mode.
             positionGood = laser == null && translation.atGoal();
             near = laser == null && error.getNorm() <= 0.10;
@@ -152,21 +153,31 @@ final class PoseDriveController {
             fieldVelocity.getX(), fieldVelocity.getY(), omega, pose.getRotation());
     }
 
+    private double handoffSpeed() {
+        return Math.min(MAX_HANDOFF_SPEED, laser.maxSpeed());
+    }
+
+    private boolean laserReady(double now) {
+        return now - plausibleSince >= HANDOFF_DEBOUNCE;
+    }
+
     private void checkHandoff(Pose2d offset, double speed, double gap, double now) {
+        // Validate the sensor during braking. Range and speed still gate the transfer.
+        if (!plausibleGap(offset, gap)) {
+            plausibleSince = Double.NaN;
+        } else if (Double.isNaN(plausibleSince)) {
+            plausibleSince = now;
+        }
+
         boolean inRange = Math.abs(offset.getX()) <= laser.handoffDistance() + DISTANCE_TOLERANCE
             && facingSurface(offset)
-            && speed <= Math.min(MAX_HANDOFF_SPEED, laser.maxSpeed());
+            && speed <= handoffSpeed();
         if (inRange && Double.isNaN(acquisitionStart)) acquisitionStart = now;
         if (now - acquisitionStart >= ACQUIRE_TIMEOUT) {
             result = DriveResult.LASER_UNAVAILABLE;
             return;
         }
-        if (!inRange || !plausibleGap(offset, gap)) {
-            handoffSince = Double.NaN;
-            return;
-        }
-        if (Double.isNaN(handoffSince)) handoffSince = now;
-        if (now - handoffSince >= HANDOFF_DEBOUNCE) {
+        if (inRange && laserReady(now)) {
             forward.reset();
             lateral.reset();
             phase = DrivePhase.PRECISION;
@@ -195,11 +206,26 @@ final class PoseDriveController {
         return velocity.rotateBy(goal.getRotation());
     }
 
-    private Translation2d approachVelocity(Translation2d error) {
+    private Translation2d approachVelocity(Translation2d error, double now) {
         double distance = error.getNorm();
         double feedback = translation.calculate(distance);
         double speed = MathUtil.clamp(-translation.getSetpoint().velocity - feedback, 0, MAX_SPEED);
         double brakingSpeed = Math.sqrt(2 * 0.8 * MAX_ACCEL * distance);
+        if (laser != null) {
+            // Reach the transfer speed just before the staging tolerance, giving the
+            // measured velocity time to follow the command. Leave 5% tracking margin.
+            double entrySpeed = 0.95 * handoffSpeed();
+            double matchDistance = DISTANCE_TOLERANCE + entrySpeed * SPEED_MATCH_TIME;
+            if (distance <= matchDistance && laserReady(now)
+                    && error.dot(fieldVelocity) > 0) {
+                // Keep rolling toward the staging point while measured speed catches up.
+                // Still brake to a stop there if the transfer never becomes possible.
+                return error.times(Math.min(entrySpeed, brakingSpeed) / distance);
+            }
+            double brakingDistance = Math.max(0, distance - matchDistance);
+            speed = Math.min(speed, Math.sqrt(entrySpeed * entrySpeed
+                + 2 * PROFILE_MAX_ACCEL * brakingDistance));
+        }
         return distance >= DISTANCE_TOLERANCE
             ? error.times(Math.min(speed, brakingSpeed) / distance)
             : new Translation2d();

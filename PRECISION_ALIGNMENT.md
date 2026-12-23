@@ -11,6 +11,10 @@ Use the existing constructors for field poses with no suitable surface. The A an
 
 X and Y are simulation-only. The test assumes a forward-facing sensor 0.35 m ahead of the robot center and a two-meter-wide wall centered on tag 20. The wall follows the field layout. The simulation ray starts at the sensor on the drivetrain's ground truth pose. A miss or an out-of-range return produces an invalid reading. The simulator models distance only, without collision physics or CAN bus traffic.
 
+### Check handoff speed in AdvantageScope
+
+Plot the `vx` field of `/DriveState/Speeds` alongside `/SmartDashboard/LaserCAN/Sim/Phase` and `/SmartDashboard/LaserCAN/DistanceMeters` in the live NetworkTables data. The speed is robot-relative. The Y reset points the robot along field +X, so forward speed should track the slope of field X in this test. The dashboard publishes the phase on the next scheduler cycle. With a valid surface, look for continuous forward motion as `APPROACH` changes to `PRECISION`, followed by braking at the final gap.
+
 ### SmartDashboard experiments
 
 Change these entries under `LaserCAN/Sim/`. The simulator reads them while running.
@@ -52,6 +56,8 @@ The sensor must face forward toward a continuous flat surface normal to the goal
 ## Approach and handoff
 
 - The pose controller aims 0.40 m short of the final pose in this example. Starting inside the handoff distance preserves the starting forward position during acquisition.
+- The 100 ms LaserCAN check runs while the robot decelerates. The approach targets 95% of the speed limit for handoff (0.2375 m/s with the default settings), allowing 0.20 s for the drivetrain to slow down before the handoff region. Once the readings qualify, the robot can transfer while moving. Measured speed must be at or below the smaller of 0.5 m/s and the configured precision speed.
+- If the readings fail validation before transfer, the robot brakes at the staging point and waits for a new 100 ms window. The one-second acquisition timeout still starts only once the robot is slow and aligned in the handoff region.
 - Handoff requires a slow, aligned approach, lateral error at most 10 cm, heading error at most 5 degrees, and a valid gap within 10 cm of the pose prediction for 100 ms. At the handoff point the example gap is 0.55 m. A disagreement, missing surface or stale measurement cannot authorize placement.
 - In precision mode the laser controls forward motion, odometry and vision control lateral motion, and the heading controller stays active. The same velocity limiters operate across the transition. Losing a plausible measurement stops the command immediately.
 - On hardware, check `LaserCAN/Fresh` and `LaserCAN/DistanceMeters` with the drivetrain disabled first. The frame monitor checks arrivals on the roboRIO bus against a 100 ms limit because Grapple can cache measurements for 500 ms. Verify the freshness flag drops when the sensor is unplugged. Simulation supplies distances through Grapple's `MockLaserCan`.

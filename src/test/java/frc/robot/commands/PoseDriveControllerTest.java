@@ -92,6 +92,26 @@ class PoseDriveControllerTest {
     }
 
     @Test
+    void lastMomentDropoutDiscardsEarlyValidationAndStopsAtStage() {
+        var outside = new Pose2d(-0.46, 0, Rotation2d.kZero);
+        var coasting = new ChassisSpeeds(0.24, 0, 0);
+        precision.reset(Optional.of(GOAL), outside, coasting, 0);
+        gap = 0.61;
+        for (int i = 0; i < 7; i++) precision.calculate(outside, coasting, i * 0.02);
+        assertEquals(APPROACH, precision.getPhase());
+
+        gap = Double.NaN;
+        precision.calculate(STAGE, coasting, 0.14);
+        assertStopped(precision.calculate(STAGE, STOPPED, 0.18));
+        gap = 0.55;
+        assertStopped(precision.calculate(STAGE, STOPPED, 0.20));
+        assertStopped(precision.calculate(STAGE, STOPPED, 0.28));
+        assertEquals(APPROACH, precision.getPhase());
+        precision.calculate(STAGE, STOPPED, 0.32);
+        assertEquals(PRECISION, precision.getPhase());
+    }
+
+    @Test
     void handoffNeedsStableReadingsAndLossStopsImmediately() {
         precision.reset(Optional.of(GOAL), STAGE, STOPPED, 0);
         gap = 0.55;
