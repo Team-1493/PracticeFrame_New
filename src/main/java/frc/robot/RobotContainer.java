@@ -99,7 +99,7 @@ public class RobotContainer {
     public Command getAutonomousCommand() {
         // Simple drive forward auton
         final var drive = new SwerveRequest.FieldCentric()
-                .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
+                .withDriveRequestType(DriveRequestType.Velocity);
         final var idle = new SwerveRequest.Idle();
         return Commands.sequence(
                 // Reset our field centric heading to match the robot
