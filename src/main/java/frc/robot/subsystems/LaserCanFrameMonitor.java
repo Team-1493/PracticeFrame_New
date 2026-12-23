@@ -15,7 +15,7 @@ final class LaserCanFrameMonitor implements AutoCloseable {
     // manufacturer 6, measurement API class 0. Ignore the four API index bits.
     private static final int MEASUREMENT_ID = (6 << 24) | (6 << 16);
     private static final int MASK = 0x1fff_fc3f;
-    private static final int MAX_AGE_MS = 100; // three 33 ms ranging periods
+    static final int MAX_AGE_MS = 100; // three 33 ms ranging periods
     private final CANStreamMessage[] frames = new CANStreamMessage[16];
     private int handle;
     private long lastFrame = -1;

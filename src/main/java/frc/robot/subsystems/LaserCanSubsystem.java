@@ -1,5 +1,7 @@
 package frc.robot.subsystems;
 
+import java.util.function.DoubleSupplier;
+
 import au.grapplerobotics.ConfigurationFailedException;
 import au.grapplerobotics.LaserCan;
 import au.grapplerobotics.interfaces.LaserCanInterface;
@@ -15,6 +17,7 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
 
     private final LaserCanInterface sensor;
     private final LaserCanFrameMonitor frameMonitor;
+    private DoubleSupplier simulatedDistance;
     private boolean fresh;
     private double distanceMeters = Double.NaN;
 
@@ -35,8 +38,22 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
         }
     }
 
+    /** Supply a simulated distance in meters, or NaN for a missing return. */
+    public void setSimDistanceSupplier(DoubleSupplier supplier) {
+        simulatedDistance = supplier;
+    }
+
     @Override
     public void periodic() {
+        if (sensor instanceof MockLaserCan mock && simulatedDistance != null) {
+            double meters = simulatedDistance.getAsDouble();
+            long mm = Math.round(meters * 1000);
+            if (mm > 0 && mm <= Integer.MAX_VALUE) {
+                mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT, (int) mm, 0);
+            } else {
+                mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_OUT_OF_BOUNDS, 0, 0);
+            }
+        }
         fresh = frameMonitor == null || frameMonitor.isFresh();
         var measurement = sensor.getMeasurement();
         if (measurement != null && measurement.status == LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT

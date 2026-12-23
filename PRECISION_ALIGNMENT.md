@@ -2,9 +2,36 @@
 
 Use the existing constructors for field poses with no suitable surface. The A and B buttons still use pose-only control. All three commands also accept a final `LaserAlignmentConfig` argument. A single command owns the drivetrain during both phases. LaserCAN remains an independent, read-only sensor input.
 
-## Example
+## Try it in WPILib simulation
 
-The measurements below are examples. Verify them against the robot before enabling motion. In `RobotContainer.configureBindings()`, with the corresponding command imports, you could bind a test approach like this.
+1. Start **WPILib: Simulate Robot Code**, select the simulator GUI, and enable Teleop. The repository maps Keyboard 0 to joystick port 0. Focus the simulator window for keyboard input.
+2. Tap **Y** on an Xbox controller (**V** on Keyboard 0). This resets the simulated robot to (2.0, 4.2) facing tag 20 at (4, 4). Starting from the field origin can exceed the five-second command deadline.
+3. Hold **X** (**C** on Keyboard 0). Watch `LaserCAN/Sim/Phase` progress through `APPROACH`, `PRECISION`, and `SETTLING`. Look for `LaserCAN/Sim/Result` to reach `SUCCESS`. Release X before repeating. A and B are unchanged.
+4. Compare `LaserCAN/Sim/TrueGapMeters` (instantaneous beam distance) with `LaserCAN/DistanceMeters` (delayed, noisy sensor reading). The target gap is 0.15 m. The robot center should finish near (3.50, 4.00), heading 0 degrees.
+
+X and Y are simulation-only. The test assumes a forward-facing sensor 0.35 m ahead of the robot center and a two-meter-wide wall centered on tag 20. The wall follows the field layout. The simulation ray starts at the sensor on the drivetrain's ground truth pose. A miss or an out-of-range return produces an invalid reading. The simulator models distance only, without collision physics or CAN bus traffic.
+
+### SmartDashboard experiments
+
+Change these entries under `LaserCAN/Sim/`. The simulator reads them while running.
+
+| Entry | Default | Effect |
+| --- | ---: | --- |
+| `WallOffsetMeters` | 0 | Positive moves the wall toward the robot without moving the tag or command goal. |
+| `Disconnected` | false | Immediately clears queued samples and invalidates the reading. |
+| `NoiseMm` | 2 | Uniform noise of up to ±2 mm before rounding to whole millimeters. |
+| `PeriodMs` | 33 | Nominal time between sensor captures. A reading expires 100 ms after delivery. |
+| `LatencyMs` | 33 | Delivery delay, bounded to 0–1000 ms. Capture and delivery occur on scheduler ticks. |
+| `MaxRangeMeters` | 1.3 | Farthest valid return. |
+| `DropoutPercent` | 0 | Chance of an invalid return on each capture, from 0 to 100. |
+
+- Set `WallOffsetMeters` to `0.04`, tap Y, and hold X. The center should stop near X = 3.46 m while keeping a 0.15 m gap. A discrepancy above 0.10 m can prevent handoff.
+- Set `Disconnected` true before starting. Expect `LASER_UNAVAILABLE` at the handoff point. Toggle it during `PRECISION` to test `LASER_LOST`. Both outcomes stop the command.
+- Restore the defaults before repeating the nominal run. Y resets the pose and clears queued frames, preserving dashboard settings.
+
+## Hardware configuration example
+
+Verify the measurements against the robot before enabling motion. The following example uses a different tag standoff from the simulator. Use a free button or replace the simulation binding when adapting this example.
 
 ```java
 var alignment = new LaserAlignmentConfig(
@@ -27,11 +54,11 @@ The sensor must face forward toward a continuous flat surface normal to the goal
 - The pose controller aims 0.40 m short of the final pose in this example. Starting inside the handoff distance preserves the starting forward position during acquisition.
 - Handoff requires a slow, aligned approach, lateral error at most 10 cm, heading error at most 5 degrees, and a valid gap within 10 cm of the pose prediction for 100 ms. At the handoff point the example gap is 0.55 m. A disagreement, missing surface or stale measurement cannot authorize placement.
 - In precision mode the laser controls forward motion, odometry and vision control lateral motion, and the heading controller stays active. The same velocity limiters operate across the transition. Losing a plausible measurement stops the command immediately.
-- On hardware, check `LaserCAN/Fresh` and `LaserCAN/DistanceMeters` with the drivetrain disabled first. The frame monitor checks arrivals on the roboRIO bus against a 100 ms limit because Grapple can cache measurements for 500 ms. Verify the freshness flag drops when the sensor is unplugged. Simulation uses a mock and requires supplied distances.
+- On hardware, check `LaserCAN/Fresh` and `LaserCAN/DistanceMeters` with the drivetrain disabled first. The frame monitor checks arrivals on the roboRIO bus against a 100 ms limit because Grapple can cache measurements for 500 ms. Verify the freshness flag drops when the sensor is unplugged. Simulation supplies distances through Grapple's `MockLaserCan`.
 
 ## Completion
 
-Use `getPhase()` for progress and `getResult()` for the outcome. Only `SUCCESS` sets `isAligned()` true. This is a latched result, not an active position hold. A command that ends releases the drivetrain.
+Use `getPhase()` for progress and `getResult()` for the outcome. Only `SUCCESS` sets `isAligned()` true. The result stays latched after the command releases the drivetrain. There is no active position hold.
 
 Both modes require 150 ms of continuous alignment with speed below 0.10 m/s and rotation below 5 degrees/s. Pose-only tolerance is 2.54 cm. Laser mode uses the configured gap tolerance and 1.5 cm lateral tolerance. Both require the heading profile to finish within 1 degree.
 
