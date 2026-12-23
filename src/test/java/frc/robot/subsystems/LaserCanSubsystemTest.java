@@ -87,6 +87,15 @@ class LaserCanSubsystemTest {
         assertUnavailable();
     }
 
+    @Test
+    void measurementFrameAgeHandlesLossAndCanClockWrap() {
+        assertFalse(LaserCanFrameMonitor.isRecent(-1, 0));
+        assertTrue(LaserCanFrameMonitor.isRecent(200, 300));
+        assertFalse(LaserCanFrameMonitor.isRecent(200, 301));
+        assertTrue(LaserCanFrameMonitor.isRecent(0xffff_fff0L, 32));
+        assertFalse(LaserCanFrameMonitor.isRecent(0xffff_fff0L, 100));
+    }
+
     private void assertUnavailable() {
         assertFalse(subsystem.hasValidMeasurement());
         assertTrue(Double.isNaN(subsystem.getDistanceMeters()));

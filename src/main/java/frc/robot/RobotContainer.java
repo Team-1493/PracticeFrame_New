@@ -28,6 +28,7 @@ import frc.robot.commands.FollowMe;
 import frc.robot.constants.DriveConstants;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.LimelightConstants;
+import frc.robot.commands.DriveToPose.DriveResult;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
 
@@ -66,10 +67,12 @@ public class RobotContainer {
         RobotModeTriggers.disabled().whileTrue(
                 drivetrain.applyRequest(() -> idle).ignoringDisable(true));
 
-        // Camera test bindings. Uncomment the command you want to test.
-        // A approaches tag 20. B and Start approach the largest visible front tag.
-         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, 1.5));
-         joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
+        // A and B retain pose-only alignment. See PRECISION_ALIGNMENT.md for sensor setup.
+        joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, 1.5));
+        var visible = new DriveToVisibleTag(drivetrain, vision, 1.5);
+        // Keep the stopped drivetrain reserved until release on a missed acquisition.
+        joystick.button(2).whileTrue(visible.andThen(
+                Commands.idle(drivetrain).onlyIf(() -> visible.getResult() == DriveResult.NO_TARGET)));
 
         // joystick.y().whileTrue(followMeCommand);
 

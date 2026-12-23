@@ -10,4 +10,10 @@ public class DriveToVisibleTag extends DriveToPose {
         super(drivetrain, () -> DriveToTag.goalForTag(
             vision.getLargestFrontTagID(), distanceMeters));
     }
+
+    public DriveToVisibleTag(CommandSwerveDrivetrain drivetrain, PhotonVisionSubsystem vision,
+                             double distanceMeters, LaserAlignmentConfig laser) {
+        super(drivetrain, () -> DriveToTag.goalForTag(
+            vision.getLargestFrontTagID(), distanceMeters), laser);
+    }
 }

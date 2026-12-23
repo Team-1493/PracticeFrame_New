@@ -10,10 +10,12 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 /** Short-range distance from the LaserCAN sensor face to the target. */
-public class LaserCanSubsystem extends SubsystemBase {
+public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
     private static final int CAN_ID = 1;
 
     private final LaserCanInterface sensor;
+    private final LaserCanFrameMonitor frameMonitor;
+    private boolean fresh;
     private double distanceMeters = Double.NaN;
 
     public LaserCanSubsystem() {
@@ -22,6 +24,7 @@ public class LaserCanSubsystem extends SubsystemBase {
 
     LaserCanSubsystem(LaserCanInterface sensor) {
         this.sensor = sensor;
+        frameMonitor = RobotBase.isReal() ? new LaserCanFrameMonitor(CAN_ID) : null;
         try {
             sensor.setRangingMode(LaserCan.RangingMode.SHORT);
             // Center the full 16 x 16 field of view at (8, 8).
@@ -34,6 +37,7 @@ public class LaserCanSubsystem extends SubsystemBase {
 
     @Override
     public void periodic() {
+        fresh = frameMonitor == null || frameMonitor.isFresh();
         var measurement = sensor.getMeasurement();
         if (measurement != null && measurement.status == LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT
                 && !measurement.is_long && measurement.distance_mm > 0) {
@@ -42,6 +46,7 @@ public class LaserCanSubsystem extends SubsystemBase {
             distanceMeters = Double.NaN;
         }
 
+        SmartDashboard.putBoolean("LaserCAN/Fresh", Double.isFinite(getFreshDistanceMeters()));
         SmartDashboard.putBoolean("LaserCAN/Valid", hasValidMeasurement());
         SmartDashboard.putNumber("LaserCAN/DistanceMeters", distanceMeters);
     }
@@ -52,6 +57,16 @@ public class LaserCanSubsystem extends SubsystemBase {
      */
     public double getDistanceMeters() {
         return distanceMeters;
+    }
+
+    /** Use for motion control. Mock measurements are supplied directly by the simulator. */
+    public double getFreshDistanceMeters() {
+        return fresh ? distanceMeters : Double.NaN;
+    }
+
+    @Override
+    public void close() {
+        if (frameMonitor != null) frameMonitor.close();
     }
 
     public boolean hasValidMeasurement() {

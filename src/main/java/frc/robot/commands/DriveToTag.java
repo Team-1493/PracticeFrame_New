@@ -14,6 +14,11 @@ public class DriveToTag extends DriveToPose {
         super(drivetrain, () -> goalForTag(tagId, distanceMeters));
     }
 
+    public DriveToTag(CommandSwerveDrivetrain drivetrain, int tagId, double distanceMeters,
+                      LaserAlignmentConfig laser) {
+        super(drivetrain, () -> goalForTag(tagId, distanceMeters), laser);
+    }
+
     static Optional<Pose2d> goalForTag(int tagId, double distanceMeters) {
         if (!Double.isFinite(distanceMeters) || distanceMeters < 0) return Optional.empty();
 
