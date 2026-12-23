@@ -13,7 +13,10 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
@@ -23,6 +26,7 @@ import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.LaserCanSubsystem;
+import frc.robot.subsystems.LaserCanSimulation;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
 import frc.robot.commands.LaserAlignmentConfig;
@@ -32,6 +36,7 @@ import frc.robot.constants.LimelightConstants;
 import frc.robot.commands.DriveToPose.DriveResult;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
+import frc.robot.commands.LaserAlignmentConfig;
 
 
 public class RobotContainer {
@@ -75,18 +80,7 @@ public class RobotContainer {
         joystick.button(2).whileTrue(visible.andThen(
                 Commands.idle(drivetrain).onlyIf(() -> visible.getResult() == DriveResult.NO_TARGET)));
 
-
-        var alignment = new LaserAlignmentConfig(
-            laserCan,  // existing LaserCanSubsystem
-            0.15,      // desired gap from sensor face to surface, meters
-            0.40,      // handoff distance before the final robot-center pose, meters
-            0.005,     // gap tolerance, meters
-            0.25);     // maximum requested precision speed, m/s
-
-        joystick.button(3).whileTrue(new DriveToTag(drivetrain, 20, 1.0, alignment));
-
-
-        // joystick.y().whileTrue(followMeCommand);
+        if (RobotBase.isSimulation()) configureLaserSimulation();
 
         // The set field centric forward
         joystick.button(5).onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
@@ -109,6 +103,30 @@ public class RobotContainer {
 
 
         drivetrain.registerTelemetry(logger::telemeterize);
+    }
+
+    private void configureLaserSimulation() {
+        var tag = PhotonVisionSubsystem.kTagLayout.getTagPose(20).orElseThrow().toPose2d();
+        var mount = new Transform2d(0.35, 0, Rotation2d.kZero);
+        var sim = new LaserCanSimulation(tag, mount);
+        var alignment = new LaserAlignmentConfig(laserCan, 0.15, 0.40, 0.005, 0.25);
+        var precision = new DriveToTag(drivetrain, 20, mount.getX() + alignment.targetDistance(), alignment);
+
+        laserCan.setSimDistanceSupplier(() -> {
+            boolean idle = !precision.isScheduled() && precision.getResult() == DriveResult.RUNNING;
+            SmartDashboard.putString("LaserCAN/Sim/Phase", idle ? "IDLE" : precision.getPhase().name());
+            SmartDashboard.putString("LaserCAN/Sim/Result", idle ? "IDLE" : precision.getResult().name());
+            return sim.sample(drivetrain.getSimulatedGroundTruthPose(), Timer.getFPGATimestamp());
+        });
+        joystick.x().whileTrue(precision);
+
+        // Start two meters out, slightly off center, already facing the wall.
+        var start = tag.transformBy(new Transform2d(2.0, -0.20, Rotation2d.kPi));
+        joystick.y().onTrue(drivetrain.runOnce(() -> {
+            drivetrain.resetSimulationPose(start);
+            drivetrain.resetHeadingControl();
+            sim.reset();
+        }));
     }
 
     public Command getAutonomousCommand() {
