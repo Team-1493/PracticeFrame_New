@@ -25,6 +25,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.LaserCanSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
+import frc.robot.commands.LaserAlignmentConfig;
 import frc.robot.constants.DriveConstants;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.LimelightConstants;
@@ -73,6 +74,17 @@ public class RobotContainer {
         // Keep the stopped drivetrain reserved until release on a missed acquisition.
         joystick.button(2).whileTrue(visible.andThen(
                 Commands.idle(drivetrain).onlyIf(() -> visible.getResult() == DriveResult.NO_TARGET)));
+
+
+        var alignment = new LaserAlignmentConfig(
+            laserCan,  // existing LaserCanSubsystem
+            0.15,      // desired gap from sensor face to surface, meters
+            0.40,      // handoff distance before the final robot-center pose, meters
+            0.005,     // gap tolerance, meters
+            0.25);     // maximum requested precision speed, m/s
+
+        joystick.button(3).whileTrue(new DriveToTag(drivetrain, 20, 1.0, alignment));
+
 
         // joystick.y().whileTrue(followMeCommand);
 
