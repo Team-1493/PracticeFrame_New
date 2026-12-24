@@ -68,8 +68,8 @@ public class RobotContainer {
 
         // Camera test bindings. Uncomment the command you want to test.
         // A approaches tag 20. B and Start approach the largest visible front tag.
-         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, 1.5));
-         joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, 1.5));
+         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, .8));
+         joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, .8));
 
         // joystick.y().whileTrue(followMeCommand);
 

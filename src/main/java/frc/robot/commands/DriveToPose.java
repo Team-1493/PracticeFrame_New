@@ -30,7 +30,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 /** Drive to a fixed field pose using the drivetrain's fused pose estimate. */
 public class DriveToPose extends SequentialCommandGroup {
-    private static final double TAG_CONTROL_METERS = .5;
+    private static final double TAG_CONTROL_METERS = .25;
     private static final double PID_HANDOFF_METERS = 0.50;
     private static final double PID_HANDOFF_SPEED = 1;
     private static final double MIN_DIRECTION_SPEED_MPS = 0.10;
@@ -109,7 +109,8 @@ public class DriveToPose extends SequentialCommandGroup {
     }
 
     private boolean withinHandoff(Pose2d pose) {
-        return pose.getTranslation().getDistance(goal.getTranslation()) <= PID_HANDOFF_METERS;
+        //return pose.getTranslation().getDistance(goal.getTranslation()) <= PID_HANDOFF_METERS;
+        return Math.abs(pose.getY()-goal.getY())<.1 && (goal.getX()-pose.getX())<PID_HANDOFF_METERS; 
     }
 
     static PathPlannerPath approachPath(Pose2d start, ChassisSpeeds speeds, Pose2d target,
