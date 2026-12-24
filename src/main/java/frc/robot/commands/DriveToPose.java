@@ -30,8 +30,9 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 /** Drive to a fixed field pose using the drivetrain's fused pose estimate. */
 public class DriveToPose extends SequentialCommandGroup {
-    private static final double TAG_CONTROL_METERS = 0.50;
+    private static final double TAG_CONTROL_METERS = .5;
     private static final double PID_HANDOFF_METERS = 0.50;
+    private static final double PID_HANDOFF_SPEED = 1;
     private static final double MIN_DIRECTION_SPEED_MPS = 0.10;
     private static final double MAX_SPEED = 2.0;
     private static final double PROFILE_MAX_ACCEL = 2.0;
@@ -46,7 +47,7 @@ public class DriveToPose extends SequentialCommandGroup {
        withDriveRequestType(DriveRequestType.Velocity);
 
     private final ProfiledPIDController translation = new ProfiledPIDController(
-        3, 0, 0, new TrapezoidProfile.Constraints(MAX_SPEED, PROFILE_MAX_ACCEL));
+        3, 0, 0, new TrapezoidProfile.Constraints(PID_HANDOFF_SPEED, PROFILE_MAX_ACCEL));
     private final ProfiledPIDController heading = new ProfiledPIDController(
         4, 0, 0.5, new TrapezoidProfile.Constraints(MAX_OMEGA, MAX_ALPHA));
     private final Debouncer settled = new Debouncer(0.15);
@@ -133,7 +134,7 @@ public class DriveToPose extends SequentialCommandGroup {
         // A null ideal state makes FollowPathCommand use measured chassis speeds and yaw.
         var path = new PathPlannerPath(waypoints,
             new PathConstraints(MAX_SPEED, PROFILE_MAX_ACCEL, MAX_OMEGA, MAX_ALPHA),
-            null, new GoalEndState(0, target.getRotation()));
+            null, new GoalEndState(PID_HANDOFF_SPEED, target.getRotation()));
         path.preventFlipping = true; // Both endpoints are already in field coordinates.
         return path;
     }
