@@ -73,8 +73,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private double telecop_scale_Rot = teleop_fast_Rot;
 
     private final TeleopHeadingController heading = new TeleopHeadingController();
-    private final SwerveRequest.FieldCentric teleopDrive = new SwerveRequest.FieldCentric()
-            .withDriveRequestType(DriveRequestType.Velocity);
 
     /* Swerve requests to apply during SysId characterization */
     private final SwerveRequest.SysIdSwerveTranslation m_translationCharacterization = new SwerveRequest.SysIdSwerveTranslation();
@@ -237,8 +235,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
 
     public void resetHeadingControl() {
-        var state = getState();
-        heading.reset(state.Pose.getRotation(), state.Speeds.omegaRadiansPerSecond);
+        heading.reset(getState().Pose.getRotation());
     }
 
     /** A POV press changes the goal without interrupting the default drive command. */
@@ -260,17 +257,14 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         var state = getState();
         var actual = state.Pose.getRotation();
         double now = Timer.getFPGATimestamp();
-        double omega = heading.calculate(now, actual,
-                state.Speeds.omegaRadiansPerSecond, manualOmega, translating);
-        setControl(teleopDrive.withVelocityX(forward * speed)
-                .withVelocityY(left * speed)
-                .withRotationalRate(omega));
+        setControl(heading.driveRequest(now, actual, forward * speed, left * speed, manualOmega));
 
         SmartDashboard.putString("Drive/HeadState", heading.getState().name());
         SmartDashboard.putNumber("Drive/HeadTarget", heading.getTarget().getDegrees());
         SmartDashboard.putNumber("Drive/HeadActual", actual.getDegrees());
         SmartDashboard.putNumber("Drive/HeadError", heading.getTarget().minus(actual).getDegrees());
-        SmartDashboard.putNumber("Drive/HeadOmega", omega);
+        // Phoenix computes the heading correction on the odometry thread. Report measured rad/s.
+        SmartDashboard.putNumber("Drive/HeadOmega", state.Speeds.omegaRadiansPerSecond);
         SmartDashboard.putNumber("Drive/HeadCoastSecRemaining", heading.coastRemaining(now));
         SmartDashboard.putNumber("Drive/HeadSnapSecRemaining", heading.snapRemaining(now));
     }

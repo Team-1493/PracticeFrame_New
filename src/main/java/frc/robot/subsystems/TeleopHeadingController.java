@@ -2,18 +2,22 @@ package frc.robot.subsystems;
 
 import static frc.robot.constants.HeadingControllerConstants.*;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.controller.ProfiledPIDController;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
+import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+import com.ctre.phoenix6.swerve.SwerveRequest;
+import com.ctre.phoenix6.swerve.SwerveRequest.TargetDirectionPerspectiveValue;
 
-/** Selects the teleop angular rate. All headings are in the field coordinate frame. */
+import edu.wpi.first.math.geometry.Rotation2d;
+
+/** Selects a teleop drive request. All heading targets are in the blue field frame. */
 final class TeleopHeadingController {
     enum State { MANUAL, COASTING, SNAPPING, HOLDING, IDLE }
 
-    private final ProfiledPIDController controller = new ProfiledPIDController(
-            HEADINGCONTROLLER_KP, 0, HEADINGCONTROLLER_KD,
-            new TrapezoidProfile.Constraints(HEADINGCONTROLLER_VMAX, MAX_ALPHA_RAD_PER_SEC_SQ));
+    private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
+            .withDriveRequestType(DriveRequestType.Velocity);
+    private final SwerveRequest.FieldCentricFacingAngle facing = new SwerveRequest.FieldCentricFacingAngle()
+            .withDriveRequestType(DriveRequestType.Velocity)
+            // Translation stays driver-relative. Snap targets already include the alliance offset.
+            .withTargetDirectionPerspective(TargetDirectionPerspectiveValue.BlueAlliance);
 
     private State state = State.IDLE;
     private Rotation2d target = Rotation2d.kZero;
@@ -21,15 +25,20 @@ final class TeleopHeadingController {
     private double snapUntil;
 
     TeleopHeadingController() {
-        controller.enableContinuousInput(-Math.PI, Math.PI);
+        applyConstants();
     }
 
-    void reset(Rotation2d heading, double measuredOmega) {
+    void applyConstants() {
+        facing.withHeadingPID(HEADINGCONTROLLER_KP, 0, HEADINGCONTROLLER_KD)
+                .withMaxAbsRotationalRate(HEADINGCONTROLLER_VMAX);
+    }
+
+    void reset(Rotation2d heading) {
+        facing.HeadingController.reset();
         state = State.IDLE;
         target = heading;
         coastUntil = 0;
         snapUntil = 0;
-        controller.reset(heading.getRadians(), measuredOmega);
     }
 
     void snapTo(Rotation2d heading, double now) {
@@ -38,41 +47,33 @@ final class TeleopHeadingController {
         coastUntil = 0;
     }
 
-    /** Called once per drive cycle with deadbanded inputs and FPGA time in seconds. */
-    double calculate(double now, Rotation2d heading, double measuredOmega,
-                     double manualOmega, boolean translating) {
+    /** Called once per drive cycle with deadbanded velocities and FPGA time in seconds. */
+    SwerveRequest driveRequest(double now, Rotation2d heading, double vx, double vy, double manualOmega) {
         // Manual input wins even when a POV press occurred in this same scheduler cycle.
         if (manualOmega != 0) {
             state = State.MANUAL;
             snapUntil = 0;
             coastUntil = 0;
             target = heading;
-            return manualOmega;
+        } else if (snapRemaining(now) > 0) {
+            state = State.SNAPPING;
+        } else {
+            if (state == State.MANUAL) {
+                coastUntil = now + COAST_SECONDS;
+            }
+            if (coastRemaining(now) > 0) {
+                state = State.COASTING;
+                target = heading;
+            } else {
+                // Keep the target through a bump while stationary.
+                state = vx != 0 || vy != 0 ? State.HOLDING : State.IDLE;
+            }
         }
 
-        boolean snapping = snapRemaining(now) > 0;
-        if (state == State.MANUAL && !snapping) {
-            coastUntil = now + COAST_SECONDS;
+        if (state == State.SNAPPING || state == State.HOLDING) {
+            return facing.withVelocityX(vx).withVelocityY(vy).withTargetDirection(target);
         }
-        if (coastRemaining(now) > 0) {
-            state = State.COASTING;
-            target = heading;
-            return 0;
-        }
-        if (!snapping && !translating) {
-            // Keep the target through a bump while stationary.
-            state = State.IDLE;
-            return 0;
-        }
-
-        if (state != State.HOLDING && state != State.SNAPPING) {
-            controller.reset(heading.getRadians(), measuredOmega);
-        }
-        state = snapping ? State.SNAPPING : State.HOLDING;
-        double correction = controller.calculate(heading.getRadians(), target.getRadians());
-        // Phoenix takes a velocity request, so track the profile velocity plus position feedback.
-        double omega = controller.getSetpoint().velocity + correction;
-        return MathUtil.clamp(omega, -HEADINGCONTROLLER_VMAX, HEADINGCONTROLLER_VMAX);
+        return drive.withVelocityX(vx).withVelocityY(vy).withRotationalRate(manualOmega);
     }
 
     double coastRemaining(double now) {
@@ -90,20 +91,4 @@ final class TeleopHeadingController {
     Rotation2d getTarget() {
         return target;
     }
-
-    void applyConstants() {
-        controller.setPID(
-            HEADINGCONTROLLER_KP,
-            0,
-            HEADINGCONTROLLER_KD
-        );
-
-        controller.setConstraints(
-            new TrapezoidProfile.Constraints(
-                HEADINGCONTROLLER_VMAX,
-                MAX_ALPHA_RAD_PER_SEC_SQ
-            )
-        );
-    }
-
 }
