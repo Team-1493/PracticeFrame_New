@@ -17,6 +17,9 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.config.PIDConstants;
+import com.pathplanner.lib.config.RobotConfig;
+import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -158,6 +161,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        configureAutoBuilder();
     }
 
     /**
@@ -182,6 +186,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        configureAutoBuilder();
     }
 
     /**
@@ -214,6 +219,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        configureAutoBuilder();
     }
 
     /** Reacquire the current heading when driver control resumes after a vision command. */
@@ -330,6 +336,39 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
 
   
+
+    private void configureAutoBuilder() {
+        try {
+            RobotConfig config = RobotConfig.fromGUISettings();
+            var request = new SwerveRequest.ApplyRobotSpeeds()
+                .withDriveRequestType(DriveRequestType.Velocity);
+            var controller = new PPHolonomicDriveController(
+                new PIDConstants(
+                    AutoBuilderConstants.AUTOBUILDER_XY_kP,
+                    AutoBuilderConstants.AUTOBUILDER_XY_kI,
+                    AutoBuilderConstants.AUTOBUILDER_XY_kD),
+                new PIDConstants(
+                    AutoBuilderConstants.AUTOBUILDER_THETA_kP,
+                    AutoBuilderConstants.AUTOBUILDER_THETA_kI,
+                    AutoBuilderConstants.AUTOBUILDER_THETA_kD));
+
+            AutoBuilder.configure(
+                () -> getState().Pose,
+                Utils.isSimulation() ? this::resetSimulationPose : this::resetPose,
+                () -> getState().Speeds,
+                (speeds, feedforwards) -> setControl(request
+                    .withSpeeds(speeds)
+                    .withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
+                    .withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons())),
+                controller,
+                config,
+                () -> DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red,
+                this);
+        } catch (Exception e) {
+            DriverStation.reportError("Failed to configure PathPlanner AutoBuilder: " + e,
+                e.getStackTrace());
+        }
+    }
 
     private void startSimThread() {
         m_lastSimTime = Utils.getCurrentTimeSeconds();
