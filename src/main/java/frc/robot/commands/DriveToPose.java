@@ -1,5 +1,6 @@
 package frc.robot.commands;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -29,6 +30,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 /** Drive to a fixed field pose using the drivetrain's fused pose estimate. */
 public class DriveToPose extends SequentialCommandGroup {
+    private static final double TAG_CONTROL_METERS = 0.50;
     private static final double PID_HANDOFF_METERS = 0.50;
     private static final double MIN_DIRECTION_SPEED_MPS = 0.10;
     private static final double MAX_SPEED = 2.0;
@@ -82,15 +84,27 @@ public class DriveToPose extends SequentialCommandGroup {
             this::startPrecision, this::executePrecision, interrupted -> stop(),
             () -> finished, drivetrain);
         var state = drivetrain.getStateCopy();
-        if (!AutoBuilder.isConfigured() || withinHandoff(state.Pose)) {
+        if (!AutoBuilder.isConfigured() || withinHandoff(state.Pose)
+                || (tagApproach && alreadyOnFinalSegment(state.Pose, goal))) {
             return precision;
         }
 
         var path = approachPath(state.Pose, state.Speeds, goal, tagApproach);
-        return AutoBuilder.followPath(path)
-            .until(() -> withinHandoff(drivetrain.getState().Pose))
-            .andThen(precision)
-            .handleInterrupt(this::stop);
+        Command follow = AutoBuilder.followPath(path);
+        // Tag paths already end at the handoff. Let the curve finish even if it
+        // crosses the handoff radius earlier during a sideways approach.
+        if (!tagApproach) {
+            follow = follow.until(() -> withinHandoff(drivetrain.getState().Pose));
+        }
+        return follow.andThen(precision).handleInterrupt(this::stop);
+    }
+
+    // A fixed previous control point behind an already aligned robot can cause a reversal.
+    static boolean alreadyOnFinalSegment(Pose2d start, Pose2d target) {
+        var local = start.relativeTo(target);
+        return Math.abs(local.getY()) <= DISTANCE_TOLERANCE
+            && local.getX() <= 0
+            && local.getX() >= -(PID_HANDOFF_METERS + TAG_CONTROL_METERS);
     }
 
     private boolean withinHandoff(Pose2d pose) {
@@ -101,13 +115,20 @@ public class DriveToPose extends SequentialCommandGroup {
                                         boolean tagApproach) {
         var field = ChassisSpeeds.fromRobotRelativeSpeeds(speeds, start.getRotation());
         var velocity = new Translation2d(field.vxMetersPerSecond, field.vyMetersPerSecond);
-        var direction = target.getTranslation().minus(start.getTranslation()).getAngle();
+        // The tag goal faces inward, so subtract along its heading to move away from the tag.
+        var anchor = tagApproach
+            ? target.getTranslation().minus(new Translation2d(PID_HANDOFF_METERS, target.getRotation()))
+            : target.getTranslation();
+        var direction = anchor.minus(start.getTranslation()).getAngle();
         var tangent = velocity.getNorm() >= MIN_DIRECTION_SPEED_MPS ? velocity.getAngle() : direction;
 
         var waypoints = PathPlannerPath.waypointsFromPoses(
             new Pose2d(start.getTranslation(), tangent),
-            // The tag goal faces back toward the tag along its normal.
-            new Pose2d(target.getTranslation(), tagApproach ? target.getRotation() : direction));
+            new Pose2d(anchor, direction));
+        if (tagApproach) {
+            var previous = anchor.minus(new Translation2d(TAG_CONTROL_METERS, target.getRotation()));
+            waypoints = List.of(waypoints.get(0), new Waypoint(previous, anchor, null));
+        }
 
         // A null ideal state makes FollowPathCommand use measured chassis speeds and yaw.
         var path = new PathPlannerPath(waypoints,

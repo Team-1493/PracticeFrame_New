@@ -38,10 +38,34 @@ class DriveToPoseTest {
         var tagGoal = new Pose2d(4, 2, Rotation2d.kCCW_90deg);
         var path = DriveToPose.approachPath(start, new ChassisSpeeds(), tagGoal, true);
         var end = path.getWaypoints().get(1);
+        assertEquals(4, end.anchor().getX(), 1e-9);
+        assertEquals(1.5, end.anchor().getY(), 1e-9);
+        assertEquals(4, end.prevControl().getX(), 1e-9);
+        assertEquals(1, end.prevControl().getY(), 1e-9);
         var tangent = end.anchor().minus(end.prevControl());
         assertEquals(90, tangent.getAngle().getDegrees(), 1e-6);
         var error = tagGoal.getTranslation().minus(new Pose2d(3.995, 1.91, Rotation2d.kZero).getTranslation());
         var direction = DriveToPose.tagDirection(error, tagGoal);
         assertEquals(90, direction.getAngle().getDegrees(), 1e-6);
+    }
+
+    @Test
+    void handoffAndControlPointRotateWithTagNormal() {
+        var goal = new Pose2d(5, 3, Rotation2d.fromDegrees(-35));
+        var path = DriveToPose.approachPath(start, new ChassisSpeeds(1, 0, 0), goal, true);
+        assertEquals(2, path.getWaypoints().size());
+        var end = path.getWaypoints().get(1);
+        var offset = end.anchor().minus(goal.getTranslation()).rotateBy(goal.getRotation().unaryMinus());
+        assertEquals(-0.5, offset.getX(), 1e-9);
+        assertEquals(0, offset.getY(), 1e-9);
+        assertEquals(end.anchor().plus(offset.rotateBy(goal.getRotation())), end.prevControl());
+        assertEquals(goal.getRotation(), path.getGoalEndState().rotation());
+    }
+
+    @Test
+    void alignedStartBetweenControlAndAnchorSkipsBacktracking() {
+        assertTrue(DriveToPose.alreadyOnFinalSegment(new Pose2d(4.75, 2, Rotation2d.kZero), target));
+        assertFalse(DriveToPose.alreadyOnFinalSegment(new Pose2d(4.75, 3, Rotation2d.kZero), target));
+        assertFalse(DriveToPose.alreadyOnFinalSegment(new Pose2d(6, 2, Rotation2d.kZero), target));
     }
 }
