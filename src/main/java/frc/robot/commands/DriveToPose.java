@@ -11,6 +11,7 @@ import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.path.GoalEndState;
 import com.pathplanner.lib.path.PathConstraints;
 import com.pathplanner.lib.path.PathPlannerPath;
+import com.pathplanner.lib.path.Waypoint;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ProfiledPIDController;
@@ -102,6 +103,7 @@ public class DriveToPose extends SequentialCommandGroup {
         var velocity = new Translation2d(field.vxMetersPerSecond, field.vyMetersPerSecond);
         var direction = target.getTranslation().minus(start.getTranslation()).getAngle();
         var tangent = velocity.getNorm() >= MIN_DIRECTION_SPEED_MPS ? velocity.getAngle() : direction;
+
         var waypoints = PathPlannerPath.waypointsFromPoses(
             new Pose2d(start.getTranslation(), tangent),
             // The tag goal faces back toward the tag along its normal.
