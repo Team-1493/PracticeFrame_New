@@ -321,6 +321,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         SmartDashboard.putNumber("Drive/PoseX", this.getState().Pose.getX());
         SmartDashboard.putNumber("Drive/PoseY", this.getState().Pose.getY());
         SmartDashboard.putNumber("Drive/PoseTheta", this.getState().Pose.getRotation().getDegrees());
+        SmartDashboard.putNumber("Drive/Vx", this.getState().Speeds.vxMetersPerSecond);       
+        SmartDashboard.putNumber("Drive/Vy", this.getState().Speeds.vyMetersPerSecond);                
 
 
     }
