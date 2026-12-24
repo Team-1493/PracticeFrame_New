@@ -16,6 +16,7 @@ import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
+import com.pathplanner.lib.auto.AutoBuilder;
 
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -32,9 +33,12 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+// Import Constants
+import frc.robot.constants.AutoBuilderConstants;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.DriveConstants;
 import static  frc.robot.constants.DriveConstants.*;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import edu.wpi.first.math.geometry.Twist2d;
 
@@ -325,10 +329,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     }
 
-    public void resetPose(){
-
-        resetPose(null);
-    }
+  
 
     private void startSimThread() {
         m_lastSimTime = Utils.getCurrentTimeSeconds();
@@ -431,6 +432,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
 
 
+    
+
     public void updateHeadingConstants() {
         HeadingControllerConstants.updateConstants();
         heading.applyConstants();
@@ -438,9 +441,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     }
 
     public void updateDriveConstants() {
+        AutoBuilderConstants.updateConstants();
         DriveConstants.updateConstants();
         updateDriveScaleConstants();
         updateDrivePIDConstants();
+
     }
 
     private void updateDriveScaleConstants() {
