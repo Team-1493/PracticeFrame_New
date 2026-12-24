@@ -8,6 +8,6 @@ public class DriveToVisibleTag extends DriveToPose {
     public DriveToVisibleTag(CommandSwerveDrivetrain drivetrain,
                              PhotonVisionSubsystem vision, double distanceMeters) {
         super(drivetrain, () -> DriveToTag.goalForTag(
-            vision.getLargestFrontTagID(), distanceMeters));
+            vision.getLargestFrontTagID(), distanceMeters), true);
     }
 }

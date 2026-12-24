@@ -11,7 +11,7 @@ import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 /** Approach a known field tag, even when it is outside the camera view. */
 public class DriveToTag extends DriveToPose {
     public DriveToTag(CommandSwerveDrivetrain drivetrain, int tagId, double distanceMeters) {
-        super(drivetrain, () -> goalForTag(tagId, distanceMeters));
+        super(drivetrain, () -> goalForTag(tagId, distanceMeters), true);
     }
 
     static Optional<Pose2d> goalForTag(int tagId, double distanceMeters) {
