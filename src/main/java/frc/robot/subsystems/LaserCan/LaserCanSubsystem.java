@@ -90,6 +90,10 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
         return Double.isFinite(distanceMeters);
     }
 
+    public boolean hasFreshMeasurement() {
+    return hasValidMeasurement() && fresh;
+    }
+
     /** Checks the sensor-to-target gap for a positioning command. */
     public boolean isAtDistance(double targetMeters, double toleranceMeters) {
         return hasValidMeasurement() && Math.abs(distanceMeters - targetMeters) <= toleranceMeters;
