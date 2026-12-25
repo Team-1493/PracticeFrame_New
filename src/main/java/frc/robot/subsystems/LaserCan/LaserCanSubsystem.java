@@ -1,4 +1,6 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.LaserCan;
+
+import java.util.function.DoubleSupplier;
 
 import au.grapplerobotics.ConfigurationFailedException;
 import au.grapplerobotics.LaserCan;
@@ -10,18 +12,22 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 /** Short-range distance from the LaserCAN sensor face to the target. */
-public class LaserCanSubsystem extends SubsystemBase {
+public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
     private static final int CAN_ID = 1;
 
     private final LaserCanInterface sensor;
+    private final LaserCanFrameMonitor frameMonitor;
+    private DoubleSupplier simulatedDistance;
+    private boolean fresh;
     private double distanceMeters = Double.NaN;
 
     public LaserCanSubsystem() {
         this(RobotBase.isReal() ? new LaserCan(CAN_ID) : new MockLaserCan());
     }
 
-    LaserCanSubsystem(LaserCanInterface sensor) {
+    public LaserCanSubsystem(LaserCanInterface sensor) {
         this.sensor = sensor;
+        frameMonitor = RobotBase.isReal() ? new LaserCanFrameMonitor(CAN_ID) : null;
         try {
             sensor.setRangingMode(LaserCan.RangingMode.SHORT);
             // Center the full 16 x 16 field of view at (8, 8).
@@ -32,8 +38,23 @@ public class LaserCanSubsystem extends SubsystemBase {
         }
     }
 
+    /** Supply a simulated distance in meters, or NaN for a missing return. */
+    public void setSimDistanceSupplier(DoubleSupplier supplier) {
+        simulatedDistance = supplier;
+    }
+
     @Override
     public void periodic() {
+        if (sensor instanceof MockLaserCan mock && simulatedDistance != null) {
+            double meters = simulatedDistance.getAsDouble();
+            long mm = Math.round(meters * 1000);
+            if (mm > 0 && mm <= Integer.MAX_VALUE) {
+                mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT, (int) mm, 0);
+            } else {
+                mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_OUT_OF_BOUNDS, 0, 0);
+            }
+        }
+        fresh = frameMonitor == null || frameMonitor.isFresh();
         var measurement = sensor.getMeasurement();
         if (measurement != null && measurement.status == LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT
                 && !measurement.is_long && measurement.distance_mm > 0) {
@@ -42,6 +63,7 @@ public class LaserCanSubsystem extends SubsystemBase {
             distanceMeters = Double.NaN;
         }
 
+        SmartDashboard.putBoolean("LaserCAN/Fresh", Double.isFinite(getFreshDistanceMeters()));
         SmartDashboard.putBoolean("LaserCAN/Valid", hasValidMeasurement());
         SmartDashboard.putNumber("LaserCAN/DistanceMeters", distanceMeters);
     }
@@ -54,8 +76,22 @@ public class LaserCanSubsystem extends SubsystemBase {
         return distanceMeters;
     }
 
+    /** Use for motion control. Mock measurements are supplied directly by the simulator. */
+    public double getFreshDistanceMeters() {
+        return fresh ? distanceMeters : Double.NaN;
+    }
+
+    @Override
+    public void close() {
+        if (frameMonitor != null) frameMonitor.close();
+    }
+
     public boolean hasValidMeasurement() {
         return Double.isFinite(distanceMeters);
+    }
+
+    public boolean hasFreshMeasurement() {
+    return hasValidMeasurement() && fresh;
     }
 
     /** Checks the sensor-to-target gap for a positioning command. */
