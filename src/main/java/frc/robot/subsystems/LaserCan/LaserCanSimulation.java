@@ -1,4 +1,4 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.LaserCan;
 
 import java.util.ArrayDeque;
 import java.util.List;
@@ -33,7 +33,7 @@ public final class LaserCanSimulation {
     }
 
     /** True beam distance before applying the sensor's range limit and noise. */
-    double rayDistance(Pose2d truth, double offset) {
+    public double rayDistance(Pose2d truth, double offset) {
         if (offset != wallOffset) {
             wallOffset = offset;
             walls = FieldWalls.create(offset);

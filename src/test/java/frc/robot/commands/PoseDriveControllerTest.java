@@ -15,7 +15,7 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Twist2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import frc.robot.subsystems.LaserCanSubsystem;
+import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 
 class PoseDriveControllerTest {
     private static final Pose2d GOAL = Pose2d.kZero;

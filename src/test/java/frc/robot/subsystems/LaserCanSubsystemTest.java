@@ -11,6 +11,8 @@ import au.grapplerobotics.LaserCan;
 import au.grapplerobotics.simulation.MockLaserCan;
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.robot.subsystems.LaserCan.LaserCanFrameMonitor;
+import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 
 class LaserCanSubsystemTest {
     private final MockLaserCan sensor = new MockLaserCan();

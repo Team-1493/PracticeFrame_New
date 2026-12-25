@@ -1,13 +1,13 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.LaserCan;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** Top view of the 2026 welded field, in meters from the blue alliance origin. */
-final class FieldWalls {
-    private FieldWalls() {}
+public final class FieldWalls {
+    public FieldWalls() {}
 
-    static List<Wall> create(double offset) {
+    public static List<Wall> create(double offset) {
         var walls = new ArrayList<Wall>();
         // Approximate faces from WPILib's 2026-rebuilt-welded layout, rounded to mm.
         // Positive dashboard offsets move each face into the driving area.

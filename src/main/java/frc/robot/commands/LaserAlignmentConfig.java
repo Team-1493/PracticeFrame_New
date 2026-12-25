@@ -1,7 +1,8 @@
 package frc.robot.commands;
 
 import java.util.Objects;
-import frc.robot.subsystems.LaserCanSubsystem;
+
+import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 
 /**
  * Optional final approach to a flat surface perpendicular to the goal heading.

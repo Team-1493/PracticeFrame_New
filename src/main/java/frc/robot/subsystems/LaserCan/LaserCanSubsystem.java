@@ -1,4 +1,4 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.LaserCan;
 
 import java.util.function.DoubleSupplier;
 
@@ -25,7 +25,7 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
         this(RobotBase.isReal() ? new LaserCan(CAN_ID) : new MockLaserCan());
     }
 
-    LaserCanSubsystem(LaserCanInterface sensor) {
+    public LaserCanSubsystem(LaserCanInterface sensor) {
         this.sensor = sensor;
         frameMonitor = RobotBase.isReal() ? new LaserCanFrameMonitor(CAN_ID) : null;
         try {

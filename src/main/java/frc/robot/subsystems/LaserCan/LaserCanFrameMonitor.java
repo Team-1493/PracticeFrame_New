@@ -1,4 +1,4 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.LaserCan;
 
 import edu.wpi.first.hal.CANAPIJNI;
 import edu.wpi.first.hal.CANStreamMessage;
@@ -10,7 +10,7 @@ import edu.wpi.first.wpilibj.DriverStation;
  * Watch measurement arrivals independently of Grapple's 500 ms measurement cache.
  * A stream does not consume frames from the vendor driver's receive queue.
  */
-final class LaserCanFrameMonitor implements AutoCloseable {
+public final class LaserCanFrameMonitor implements AutoCloseable {
     // grapple-frc-msgs 2025.0.11 (libgrapplefrc 2026.0.0): distance sensor 6,
     // manufacturer 6, measurement API class 0. Ignore the four API index bits.
     private static final int MEASUREMENT_ID = (6 << 24) | (6 << 16);
@@ -40,7 +40,7 @@ final class LaserCanFrameMonitor implements AutoCloseable {
         }
     }
 
-    static boolean isRecent(long timestamp, long now) {
+    public static boolean isRecent(long timestamp, long now) {
         // The CAN clock wraps every 2^32 milliseconds.
         return timestamp >= 0 && ((now - timestamp) & 0xffff_ffffL) <= MAX_AGE_MS;
     }

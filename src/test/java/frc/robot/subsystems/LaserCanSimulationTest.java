@@ -11,6 +11,9 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.subsystems.LaserCan.FieldWalls;
+import frc.robot.subsystems.LaserCan.LaserCanSimulation;
+import frc.robot.subsystems.LaserCan.Wall;
 
 class LaserCanSimulationTest {
     private static final String PREFIX = "LaserCAN/Sim/";

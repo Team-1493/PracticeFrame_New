@@ -25,8 +25,8 @@ import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.LaserCanSubsystem;
-import frc.robot.subsystems.LaserCanSimulation;
+import frc.robot.subsystems.LaserCan.LaserCanSimulation;
+import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.FollowMe;
 import frc.robot.commands.LaserAlignmentConfig;

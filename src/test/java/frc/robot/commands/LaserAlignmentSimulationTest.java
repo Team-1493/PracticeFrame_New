@@ -17,8 +17,8 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.commands.DriveToPose.DrivePhase;
-import frc.robot.subsystems.LaserCanSimulation;
-import frc.robot.subsystems.LaserCanSubsystem;
+import frc.robot.subsystems.LaserCan.LaserCanSimulation;
+import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 
 /** Run approaches through the actual mock sensor and controller at 20 ms. */

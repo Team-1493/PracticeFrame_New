@@ -1,14 +1,14 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.LaserCan;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Translation2d;
 
-/** A finite wall segment with both endpoints in field coordinates (meters). */
+public /** A finite wall segment with both endpoints in field coordinates (meters). */
 record Wall(double x1, double y1, double x2, double y2) {
     private static final double EPSILON = 1e-9;
 
     /** Distance along the beam, or NaN if the beam misses this wall. */
-    double distanceFrom(Pose2d sensor) {
+    public double distanceFrom(Pose2d sensor) {
         // In sensor coordinates the beam points along +X, so we look for Y = 0.
         var rotation = sensor.getRotation().unaryMinus();
         var a = new Translation2d(x1, y1).minus(sensor.getTranslation()).rotateBy(rotation);
