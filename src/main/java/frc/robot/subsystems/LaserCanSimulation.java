@@ -1,6 +1,7 @@
 package frc.robot.subsystems;
 
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Random;
 
 import edu.wpi.first.math.MathUtil;
@@ -8,11 +9,11 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 
-/** A forward ray hitting a two-meter-wide wall centered on an AprilTag. */
+/** A single LaserCAN beam measuring the nearest wall in front of the sensor. */
 public final class LaserCanSimulation {
     private static final String PREFIX = "LaserCAN/Sim/";
-    private static final double HALF_WIDTH = 1.0;
-    private final Pose2d tag;
+    private double wallOffset;
+    private List<Wall> walls = FieldWalls.create(0);
     private final Transform2d mount;
     private final Random random = new Random(1493);
     private record Sample(double readyAt, double meters) {}
@@ -20,8 +21,7 @@ public final class LaserCanSimulation {
     private double nextSample;
     private Sample delivered;
 
-    public LaserCanSimulation(Pose2d tag, Transform2d mount) {
-        this.tag = tag;
+    public LaserCanSimulation(Transform2d mount) {
         this.mount = mount;
         SmartDashboard.setDefaultBoolean(PREFIX + "Disconnected", false);
         SmartDashboard.setDefaultNumber(PREFIX + "WallOffsetMeters", 0);
@@ -32,14 +32,20 @@ public final class LaserCanSimulation {
         SmartDashboard.setDefaultNumber(PREFIX + "DropoutPercent", 0);
     }
 
-    /** Positive offset moves the wall out along the tag normal, toward the robot. */
+    /** True beam distance before applying the sensor's range limit and noise. */
     double rayDistance(Pose2d truth, double offset) {
-        Pose2d beam = truth.transformBy(mount).relativeTo(tag);
-        double dx = beam.getRotation().getCos();
-        if (dx >= -1e-9 || beam.getX() <= offset) return Double.NaN;
-        double distance = (offset - beam.getX()) / dx;
-        double hitY = beam.getY() + distance * beam.getRotation().getSin();
-        return Math.abs(hitY) <= HALF_WIDTH ? distance : Double.NaN;
+        if (offset != wallOffset) {
+            wallOffset = offset;
+            walls = FieldWalls.create(offset);
+        }
+
+        Pose2d sensor = truth.transformBy(mount);
+        double closest = Double.POSITIVE_INFINITY;
+        for (Wall wall : walls) {
+            double distance = wall.distanceFrom(sensor);
+            if (distance < closest) closest = distance; // NaN misses are ignored.
+        }
+        return Double.isFinite(closest) ? closest : Double.NaN;
     }
 
     /** Capture from ground truth, then hold the latest delivered frame between updates. */

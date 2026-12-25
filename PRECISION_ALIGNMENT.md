@@ -7,21 +7,32 @@ Use the existing constructors for field poses with no suitable surface. The A an
 1. Start **WPILib: Simulate Robot Code**, select the simulator GUI, and enable Teleop. The repository maps Keyboard 0 to joystick port 0. Focus the simulator window for keyboard input.
 2. Tap **Y** on an Xbox controller (**V** on Keyboard 0). This resets the simulated robot to (2.0, 4.2) facing tag 20 at (4, 4). Starting from the field origin can exceed the five-second command deadline.
 3. Hold **X** (**C** on Keyboard 0). Watch `LaserCAN/Sim/Phase` progress through `APPROACH`, `PRECISION`, and `SETTLING`. Look for `LaserCAN/Sim/Result` to reach `SUCCESS`. Release X before repeating. A and B are unchanged.
-4. Compare `LaserCAN/Sim/TrueGapMeters` (instantaneous beam distance) with `LaserCAN/DistanceMeters` (delayed, noisy sensor reading). The target gap is 0.15 m. The robot center should finish near (3.50, 4.00), heading 0 degrees.
+4. Compare `LaserCAN/Sim/TrueGapMeters` (instantaneous beam distance) with `LaserCAN/DistanceMeters` (delayed, noisy sensor reading). The target gap is 0.15 m. The robot center should finish near (3.522, 4.00), heading 0 degrees.
 
-X and Y are simulation-only. The test assumes a forward-facing sensor 0.35 m ahead of the robot center and a two-meter-wide wall centered on tag 20. The wall follows the field layout. The simulation ray starts at the sensor on the drivetrain's ground truth pose. A miss or an out-of-range return produces an invalid reading. The simulator models distance only, without collision physics or CAN bus traffic.
+X and Y are simulation-only. The practice layout puts tag 20 at X = 4.000 m. The simulated Blue Hub face is at X = 4.022 m. The robot stops 0.35 m (sensor mount) + 0.15 m (gap) short of the **wall**, so its final X is 4.022 − 0.50 = 3.522 m.
+
+### Try a wall without an AprilTag
+
+Set `LaserCAN/Sim/SideWall` to true, tap **Y**, then hold **X**. The robot starts at (8, 2) facing −90° toward the perimeter at Y = 0. This time `DriveToPose` uses the field pose to steer and the LaserCAN to set the final gap. Expect the robot center near (8, 0.50) with a 0.15 m reading. Set the switch back to false and tap **Y** to return to the Hub.
+
+### How the simulated beam works
+
+`FieldWalls.java` draws three rectangles using approximate dimensions from WPILib's 2026 welded field. The perimeter and two Hubs give 12 wall segments. To add another surface, add a `new Wall(x1, y1, x2, y2)` to the list with both endpoints in meters.
+
+`Wall.distanceFrom()` views each segment from the sensor, where the beam points along positive X. It checks where the segment crosses Y = 0. `LaserCanSimulation` takes the closest hit in front of the sensor using the drivetrain's ground truth pose. A miss or a hit beyond sensor range gives an invalid reading. The simulation models distance only, without collision physics or CAN bus traffic.
 
 ### Check handoff speed in AdvantageScope
 
-Plot the `vx` field of `/DriveState/Speeds` alongside `/SmartDashboard/LaserCAN/Sim/Phase` and `/SmartDashboard/LaserCAN/DistanceMeters` in the live NetworkTables data. The speed is robot-relative. The Y reset points the robot along field +X, so forward speed should track the slope of field X in this test. The dashboard publishes the phase on the next scheduler cycle. With a valid surface, look for continuous forward motion as `APPROACH` changes to `PRECISION`, followed by braking at the final gap.
+Plot the `vx` field of `/DriveState/Speeds` alongside `/SmartDashboard/LaserCAN/Sim/Phase` and `/SmartDashboard/LaserCAN/DistanceMeters` in the live NetworkTables data. The speed is robot-relative. For the Hub, the Y reset points the robot along field +X, so forward speed should track the slope of field X in this test. The dashboard publishes the phase on the next scheduler cycle. With a valid surface, look for continuous forward motion as `APPROACH` changes to `PRECISION`, followed by braking at the final gap.
 
 ### SmartDashboard experiments
 
-Change these entries under `LaserCAN/Sim/`. The simulator reads them while running.
+Change these entries under `LaserCAN/Sim/`. Only `SideWall` requires a Y reset.
 
 | Entry | Default | Effect |
 | --- | ---: | --- |
-| `WallOffsetMeters` | 0 | Positive moves the wall toward the robot without moving the tag or command goal. |
+| `SideWall` | false | Select the untagged perimeter approach on the next Y reset. |
+| `WallOffsetMeters` | 0 | Positive values expand the Hubs and shrink the perimeter by moving each face into the driving area. Goals stay fixed. |
 | `Disconnected` | false | Immediately clears queued samples and invalidates the reading. |
 | `NoiseMm` | 2 | Uniform noise of up to ±2 mm before rounding to whole millimeters. |
 | `PeriodMs` | 33 | Nominal time between sensor captures. A reading expires 100 ms after delivery. |
@@ -29,7 +40,7 @@ Change these entries under `LaserCAN/Sim/`. The simulator reads them while runni
 | `MaxRangeMeters` | 1.3 | Farthest valid return. |
 | `DropoutPercent` | 0 | Chance of an invalid return on each capture, from 0 to 100. |
 
-- Set `WallOffsetMeters` to `0.04`, tap Y, and hold X. The center should stop near X = 3.46 m while keeping a 0.15 m gap. A discrepancy above 0.10 m can prevent handoff.
+- With `SideWall` false, set `WallOffsetMeters` to `0.04`, tap Y, and hold X. The center should stop near X = 3.482 m while keeping a 0.15 m gap. A discrepancy above 0.10 m can prevent handoff.
 - Set `Disconnected` true before starting. Expect `LASER_UNAVAILABLE` at the handoff point. Toggle it during `PRECISION` to test `LASER_LOST`. Both outcomes stop the command.
 - Restore the defaults before repeating the nominal run. Y resets the pose and clears queued frames, preserving dashboard settings.
 

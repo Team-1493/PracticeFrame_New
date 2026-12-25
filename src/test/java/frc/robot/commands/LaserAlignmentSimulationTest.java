@@ -21,14 +21,13 @@ import frc.robot.subsystems.LaserCanSimulation;
 import frc.robot.subsystems.LaserCanSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 
-/** Run the tag approach through the actual mock sensor and controller at 20 ms. */
+/** Run approaches through the actual mock sensor and controller at 20 ms. */
 class LaserAlignmentSimulationTest {
     private final LaserCanSubsystem sensor = new LaserCanSubsystem();
     private final PoseDriveController control = new PoseDriveController(Optional.of(
         new LaserAlignmentConfig(sensor, 0.15, 0.40, 0.005, 0.25)));
-    private final Pose2d tag = PhotonVisionSubsystem.kTagLayout.getTagPose(20).orElseThrow().toPose2d();
-    private final LaserCanSimulation sim = new LaserCanSimulation(tag, new Transform2d(0.35, 0, Rotation2d.kZero));
-    private Pose2d truth = tag.transformBy(new Transform2d(2, -0.20, Rotation2d.kPi));
+    private final LaserCanSimulation sim = new LaserCanSimulation(new Transform2d(0.35, 0, Rotation2d.kZero));
+    private Pose2d truth;
     private double now;
     private double minHandoffVx;
     private double transferDeltaVx;
@@ -51,12 +50,18 @@ class LaserAlignmentSimulationTest {
     }
 
     private void runApproach(boolean disconnectAfterHandoff, double response) {
+        var tag = PhotonVisionSubsystem.kTagLayout.getTagPose(20).orElseThrow().toPose2d();
+        truth = tag.transformBy(new Transform2d(2, -0.20, Rotation2d.kPi));
+        runApproach(DriveToTag.goalForTag(20, 0.50).orElseThrow(), disconnectAfterHandoff, response);
+    }
+
+    private void runApproach(Pose2d goal, boolean disconnectAfterHandoff, double response) {
         sensor.setSimDistanceSupplier(() -> sim.sample(truth, now));
         minHandoffVx = Double.POSITIVE_INFINITY;
         transferDeltaVx = Double.NaN;
         var measured = new ChassisSpeeds();
         var speeds = new ChassisSpeeds();
-        control.reset(DriveToTag.goalForTag(20, 0.50), truth, speeds, 0);
+        control.reset(Optional.of(goal), truth, speeds, 0);
         for (int i = 1; i <= 250 && control.getResult() == RUNNING; i++) {
             now = i * 0.02;
             if (disconnectAfterHandoff && control.getPhase() == DrivePhase.PRECISION) {
@@ -91,8 +96,18 @@ class LaserAlignmentSimulationTest {
         assertEquals(SUCCESS, control.getResult());
         assertTrue(minHandoffVx > 0.20);
         assertTrue(transferDeltaVx < 0.03);
-        assertEquals(3.50, truth.getX(), 0.005);
+        assertEquals(3.522, truth.getX(), 0.005);
         assertEquals(4, truth.getY(), 0.015);
+        assertEquals(0.15, sensor.getFreshDistanceMeters(), 0.005);
+    }
+
+    @Test
+    void approachSideWallUsingOnlyAFieldPoseAndLaserCan() {
+        var heading = Rotation2d.fromDegrees(-90);
+        truth = new Pose2d(8, 2, heading);
+        runApproach(new Pose2d(8, 0.50, heading), false, 1.0);
+        assertEquals(SUCCESS, control.getResult());
+        assertEquals(0.50, truth.getY(), 0.005);
         assertEquals(0.15, sensor.getFreshDistanceMeters(), 0.005);
     }
 
@@ -102,7 +117,7 @@ class LaserAlignmentSimulationTest {
         assertEquals(SUCCESS, control.getResult());
         assertTrue(minHandoffVx > 0.20);
         assertTrue(transferDeltaVx < 0.03);
-        assertEquals(3.50, truth.getX(), 0.005);
+        assertEquals(3.522, truth.getX(), 0.005);
     }
 
     @Test
@@ -110,7 +125,7 @@ class LaserAlignmentSimulationTest {
         SmartDashboard.putNumber("LaserCAN/Sim/WallOffsetMeters", 0.04);
         runApproach(false);
         assertEquals(SUCCESS, control.getResult());
-        assertEquals(3.46, truth.getX(), 0.005);
+        assertEquals(3.482, truth.getX(), 0.005);
         assertEquals(0.15, sensor.getFreshDistanceMeters(), 0.005);
     }
 

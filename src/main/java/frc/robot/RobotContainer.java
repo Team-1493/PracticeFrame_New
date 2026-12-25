@@ -33,10 +33,10 @@ import frc.robot.commands.LaserAlignmentConfig;
 import frc.robot.constants.DriveConstants;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.LimelightConstants;
+import frc.robot.commands.DriveToPose;
 import frc.robot.commands.DriveToPose.DriveResult;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
-import frc.robot.commands.LaserAlignmentConfig;
 
 
 public class RobotContainer {
@@ -105,25 +105,37 @@ public class RobotContainer {
         drivetrain.registerTelemetry(logger::telemeterize);
     }
 
+    private boolean simulateSideWall;
+
     private void configureLaserSimulation() {
         var tag = PhotonVisionSubsystem.kTagLayout.getTagPose(20).orElseThrow().toPose2d();
         var mount = new Transform2d(0.35, 0, Rotation2d.kZero);
-        var sim = new LaserCanSimulation(tag, mount);
+        var sim = new LaserCanSimulation(mount);
         var alignment = new LaserAlignmentConfig(laserCan, 0.15, 0.40, 0.005, 0.25);
-        var precision = new DriveToTag(drivetrain, 20, mount.getX() + alignment.targetDistance(), alignment);
+        double standoff = mount.getX() + alignment.targetDistance();
+        var hub = new DriveToTag(drivetrain, 20, standoff, alignment);
+
+        // At the untagged wall along Y = 0, point down the field's negative Y axis.
+        var facingWall = Rotation2d.fromDegrees(-90);
+        var sideWall = new DriveToPose(drivetrain, new Pose2d(8, standoff, facingWall), alignment);
+        SmartDashboard.setDefaultBoolean("LaserCAN/Sim/SideWall", false);
+        var precision = Commands.either(sideWall, hub, () -> simulateSideWall);
 
         laserCan.setSimDistanceSupplier(() -> {
-            boolean idle = !precision.isScheduled() && precision.getResult() == DriveResult.RUNNING;
-            SmartDashboard.putString("LaserCAN/Sim/Phase", idle ? "IDLE" : precision.getPhase().name());
-            SmartDashboard.putString("LaserCAN/Sim/Result", idle ? "IDLE" : precision.getResult().name());
+            DriveToPose selected = simulateSideWall ? sideWall : hub;
+            boolean idle = !precision.isScheduled() && selected.getResult() == DriveResult.RUNNING;
+            SmartDashboard.putString("LaserCAN/Sim/Phase", idle ? "IDLE" : selected.getPhase().name());
+            SmartDashboard.putString("LaserCAN/Sim/Result", idle ? "IDLE" : selected.getResult().name());
             return sim.sample(drivetrain.getSimulatedGroundTruthPose(), Timer.getFPGATimestamp());
         });
         joystick.x().whileTrue(precision);
 
-        // Start two meters out, slightly off center, already facing the wall.
-        var start = tag.transformBy(new Transform2d(2.0, -0.20, Rotation2d.kPi));
+        // Read the selection only on reset so a dashboard change cannot switch goals mid-drive.
+        var hubStart = tag.transformBy(new Transform2d(2.0, -0.20, Rotation2d.kPi));
+        var sideStart = new Pose2d(8, 2, facingWall);
         joystick.y().onTrue(drivetrain.runOnce(() -> {
-            drivetrain.resetSimulationPose(start);
+            simulateSideWall = SmartDashboard.getBoolean("LaserCAN/Sim/SideWall", false);
+            drivetrain.resetSimulationPose(simulateSideWall ? sideStart : hubStart);
             drivetrain.resetHeadingControl();
             sim.reset();
         }));
