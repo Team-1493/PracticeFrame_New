@@ -1,4 +1,4 @@
-package frc.robot.subsystems.LaserCan;
+package frc.robot.subsystems.LaserCan.LaserCanSim;
 
 import java.util.ArrayList;
 import java.util.List;

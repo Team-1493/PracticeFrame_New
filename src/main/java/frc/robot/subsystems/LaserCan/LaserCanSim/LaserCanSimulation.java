@@ -1,4 +1,4 @@
-package frc.robot.subsystems.LaserCan;
+package frc.robot.subsystems.LaserCan.LaserCanSim;
 
 import java.util.ArrayDeque;
 import java.util.List;
@@ -8,6 +8,7 @@ import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.subsystems.LaserCan.LaserCanFrameMonitor;
 
 /** A single LaserCAN beam measuring the nearest wall in front of the sensor. */
 public final class LaserCanSimulation {

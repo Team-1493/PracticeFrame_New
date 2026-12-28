@@ -33,7 +33,7 @@ import frc.robot.constants.LimelightConstants;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
 import frc.robot.commands.DriveToPose;
-import frc.robot.subsystems.LaserCan.LaserCanSimulation;
+import frc.robot.subsystems.LaserCan.LaserCanSim.*;
 import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 
 

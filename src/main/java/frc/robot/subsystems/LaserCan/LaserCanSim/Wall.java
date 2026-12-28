@@ -1,4 +1,4 @@
-package frc.robot.subsystems.LaserCan;
+package frc.robot.subsystems.LaserCan.LaserCanSim;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Translation2d;
