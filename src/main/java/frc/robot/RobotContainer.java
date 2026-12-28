@@ -106,7 +106,7 @@ public class RobotContainer {
 
     private boolean simulateSideWall;
 
-  private void configureLaserSimulation() {
+    private void configureLaserSimulation() {
         // The sensor faces forward, 35 cm ahead of the robot center.
         var mount = new Transform2d(0.35, 0, Rotation2d.kZero);
         var sim = new LaserCanSimulation(mount);
