@@ -21,15 +21,9 @@ import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-//import frc.robot.subsystems.LaserCanSubsystem;
-import frc.robot.subsystems.vision.PhotonVisionSubsystem;
-import frc.robot.commands.FollowMe;
 import frc.robot.constants.DriveConstants;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.LimelightConstants;
-import frc.robot.commands.DriveToTag;
-import frc.robot.commands.DriveToVisibleTag;
-import frc.robot.commands.DriveToPose;
 import frc.robot.subsystems.LaserCan.LaserCanSim.*;
 import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 
@@ -42,9 +36,6 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
     private final LaserCanSubsystem laserCan = new LaserCanSubsystem();
-    private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem(drivetrain, drivetrain::addVisionMeasurement);
-    private final FollowMe followMeCommand = new FollowMe(drivetrain, vision);
-    private final DriveToPose driveToPose = new DriveToPose(drivetrain, null);
 
     public RobotContainer() {
         DriveConstants.writeConstantsDashboard();
@@ -72,8 +63,6 @@ public class RobotContainer {
 
         // Camera test bindings. Uncomment the command you want to test.
         // A approaches tag 20. B and Start approach the largest visible front tag.
-         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, .8));
-         joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, .8));
 
         // joystick.y().whileTrue(followMeCommand);
 
