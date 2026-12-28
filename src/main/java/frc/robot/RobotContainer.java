@@ -54,6 +54,7 @@ public class RobotContainer {
         DriveConstants.writeConstantsDashboard();
         LimelightConstants.writeConstantsDashboard();
         HeadingControllerConstants.writeConstantsDashboard();
+        if (RobotBase.isSimulation()) configureLaserSimulation();
         configureBindings();
     }
 
@@ -104,7 +105,6 @@ public class RobotContainer {
     }
 
 
-    private boolean simulateSideWall;
 
     private void configureLaserSimulation() {
         // The sensor faces forward, 35 cm ahead of the robot center.
