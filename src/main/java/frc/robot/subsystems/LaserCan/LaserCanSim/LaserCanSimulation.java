@@ -7,6 +7,7 @@ import java.util.Random;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Transform2d;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.subsystems.LaserCan.LaserCanFrameMonitor;
 
@@ -31,6 +32,11 @@ public final class LaserCanSimulation {
         SmartDashboard.setDefaultNumber(PREFIX + "LatencyMs", 33);
         SmartDashboard.setDefaultNumber(PREFIX + "MaxRangeMeters", 1.3);
         SmartDashboard.setDefaultNumber(PREFIX + "DropoutPercent", 0);
+    }
+
+    /** Read the simulated sensor at the robot's field pose. Returns NaN until a valid sample arrives. */
+    public double getDistanceMeters(Pose2d robotPose) {
+        return sample(robotPose, Timer.getFPGATimestamp());
     }
 
     /** True beam distance before applying the sensor's range limit and noise. */
