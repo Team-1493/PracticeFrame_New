@@ -12,7 +12,6 @@ import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.Slot1Configs;
 import com.ctre.phoenix6.configs.TalonFXConfigurator;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
-import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
@@ -24,6 +23,7 @@ import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.kinematics.SwerveDriveOdometry;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.wpilibj.DriverStation;
@@ -41,9 +41,7 @@ import frc.robot.constants.AutoBuilderConstants;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.DriveConstants;
 import static  frc.robot.constants.DriveConstants.*;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
-import edu.wpi.first.math.geometry.Twist2d;
 
 /**
  * Class that extends the Phoenix 6 SwerveDrivetrain class and implements
@@ -56,6 +54,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private static final double kSimLoopPeriod = 0.004; // 4 ms
     private Notifier m_simNotifier = null;
     private double m_lastSimTime;
+    private SwerveDriveOdometry m_simOdometry;
     private volatile Pose2d simulatedGroundTruthPose = new Pose2d();
     
     /* Blue alliance sees forward as 0 degrees (toward red alliance wall) */
@@ -373,14 +372,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             double deltaTime = currentTime - m_lastSimTime;
             m_lastSimTime = currentTime;
 
-            // Existing CTRE simulation
             updateSimState(
                 deltaTime,
                 RobotController.getBatteryVoltage()
             );
-
-            // NEW: Update independent simulation pose
-            updateSimulatedPose(deltaTime);
+            updateSimulatedPose();
         });
 
         m_simNotifier.startPeriodic(kSimLoopPeriod);
@@ -435,21 +431,27 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         return simulatedGroundTruthPose;
     }
 
-    private synchronized void updateSimulatedPose(double deltaTime) {
-        var speeds = getState().Speeds;
+    private synchronized void updateSimulatedPose() {
+        // Wait for Phoenix to populate the initial wheel and gyro readings.
+        if (!isOdometryValid()) return;
 
-        simulatedGroundTruthPose = simulatedGroundTruthPose.exp(
-            new Twist2d(
-                speeds.vxMetersPerSecond * deltaTime,
-                speeds.vyMetersPerSecond * deltaTime,
-                speeds.omegaRadiansPerSecond * deltaTime
-            )
-        );
+        // Raw heading keeps ground truth independent of vision corrections to the Phoenix pose.
+        var state = getStateCopy();
+        if (m_simOdometry == null) {
+            m_simOdometry = new SwerveDriveOdometry(
+                getKinematics(), state.RawHeading, state.ModulePositions, simulatedGroundTruthPose);
+            return;
+        }
+        simulatedGroundTruthPose = m_simOdometry.update(state.RawHeading, state.ModulePositions);
     }
 
     public synchronized void resetSimulationPose(Pose2d pose) {
-        simulatedGroundTruthPose = pose;
         resetPose(pose);
+        if (m_simOdometry != null) {
+            var state = getStateCopy();
+            m_simOdometry.resetPosition(state.RawHeading, state.ModulePositions, pose);
+        }
+        simulatedGroundTruthPose = pose;
     }
 
 
