@@ -1,5 +1,6 @@
 package frc.robot.subsystems.LaserCan;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 import au.grapplerobotics.ConfigurationFailedException;
@@ -18,6 +19,7 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
     private final LaserCanInterface sensor;
     private final LaserCanFrameMonitor frameMonitor;
     private DoubleSupplier simulatedDistance;
+    private BooleanSupplier simulatedFresh = () -> true;
     private boolean fresh;
     private double distanceMeters = Double.NaN;
 
@@ -40,7 +42,12 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
 
     /** Supply a simulated distance in meters, or NaN for a missing return. */
     public void setSimDistanceSupplier(DoubleSupplier supplier) {
+        setSimDistanceSupplier(supplier, () -> true);
+    }
+
+    public void setSimDistanceSupplier(DoubleSupplier supplier, BooleanSupplier freshFrame) {
         simulatedDistance = supplier;
+        simulatedFresh = freshFrame;
     }
 
     @Override
@@ -54,7 +61,7 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
                 mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_OUT_OF_BOUNDS, 0, 0);
             }
         }
-        fresh = frameMonitor == null || frameMonitor.isFresh();
+        fresh = frameMonitor == null ? simulatedFresh.getAsBoolean() : frameMonitor.isFresh();
         var measurement = sensor.getMeasurement();
         if (measurement != null && measurement.status == LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT
                 && !measurement.is_long && measurement.distance_mm > 0) {
@@ -90,8 +97,13 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
         return Double.isFinite(distanceMeters);
     }
 
+    /** True for a recent CAN frame even if the sensor reported an invalid distance. */
+    public boolean hasFreshFrame() {
+        return fresh;
+    }
+
     public boolean hasFreshMeasurement() {
-    return hasValidMeasurement() && fresh;
+        return hasValidMeasurement() && fresh;
     }
 
     /** Checks the sensor-to-target gap for a positioning command. */

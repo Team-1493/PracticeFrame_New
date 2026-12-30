@@ -30,6 +30,7 @@ import frc.robot.constants.LimelightConstants;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
 import frc.robot.commands.DriveToPose;
+import frc.robot.commands.DriveToWall;
 import frc.robot.subsystems.LaserCan.LaserCanSim.*;
 import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 
@@ -74,7 +75,7 @@ public class RobotContainer {
         // A approaches tag 20. B and Start approach the largest visible front tag.
          joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, .8));
          joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, .8));
-
+         joystick.button(3).whileTrue(new DriveToWall(drivetrain, laserCan, .3, Rotation2d.kZero));
         // joystick.y().whileTrue(followMeCommand);
 
         // The set field centric forward
@@ -107,7 +108,7 @@ public class RobotContainer {
         var mount = new Transform2d(0.35, 0, Rotation2d.kZero);
         var sim = new LaserCanSimulation(mount);
         laserCan.setSimDistanceSupplier(() ->
-            sim.getDistanceMeters(drivetrain.getSimulatedGroundTruthPose()));
+            sim.getDistanceMeters(drivetrain.getSimulatedGroundTruthPose()), sim::hasFreshFrame);
     }
 
 

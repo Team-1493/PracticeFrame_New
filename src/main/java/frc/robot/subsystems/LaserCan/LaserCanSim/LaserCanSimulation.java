@@ -22,6 +22,7 @@ public final class LaserCanSimulation {
     private final ArrayDeque<Sample> pending = new ArrayDeque<>();
     private double nextSample;
     private Sample delivered;
+    private boolean fresh;
 
     public LaserCanSimulation(Transform2d mount) {
         this.mount = mount;
@@ -60,10 +61,10 @@ public final class LaserCanSimulation {
         double distance = rayDistance(truth, setting("WallOffsetMeters", 0));
         SmartDashboard.putNumber(PREFIX + "TrueGapMeters", distance);
         if (SmartDashboard.getBoolean(PREFIX + "Disconnected", false)) {
-            reset();
-            return Double.NaN;
-        }
-        if (now >= nextSample) {
+            // Stop delivery but let the last received frame age out just like hardware.
+            pending.clear();
+            nextSample = 0;
+        } else if (now >= nextSample) {
             double period = Math.max(1, setting("PeriodMs", 33)) / 1000;
             double latency = MathUtil.clamp(setting("LatencyMs", 33), 0, 1000) / 1000;
             // Keep the nominal sample cadence on a 20 ms scheduler, skipping missed frames.
@@ -82,17 +83,20 @@ public final class LaserCanSimulation {
             delivered = pending.removeFirst();
         }
         // The hardware freshness check uses CAN arrival time, after sensor latency.
-        if (delivered == null || now - delivered.readyAt() > LaserCanFrameMonitor.MAX_AGE_MS / 1000.0) {
-            return Double.NaN;
-        }
-        return delivered.meters();
+        fresh = delivered != null && now <= delivered.readyAt() + LaserCanFrameMonitor.MAX_AGE_MS / 1000.0;
+        return fresh ? delivered.meters() : Double.NaN;
     }
 
-    /** Discard in-flight frames after teleporting the robot or disconnecting the sensor. */
+    public boolean hasFreshFrame() {
+        return fresh;
+    }
+
+    /** Discard in-flight frames after teleporting the robot. */
     public void reset() {
         pending.clear();
         nextSample = 0;
         delivered = null;
+        fresh = false;
     }
 
     private static double setting(String key, double fallback) {
