@@ -29,7 +29,6 @@ import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.LimelightConstants;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
-import frc.robot.commands.DriveToPose;
 import frc.robot.commands.DriveToWall;
 import frc.robot.subsystems.LaserCan.LaserCanSim.*;
 import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
@@ -45,7 +44,6 @@ public class RobotContainer {
     private final LaserCanSubsystem laserCan = new LaserCanSubsystem();
     private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem(drivetrain, drivetrain::addVisionMeasurement);
     private final FollowMe followMeCommand = new FollowMe(drivetrain, vision);
-    private final DriveToPose driveToPose = new DriveToPose(drivetrain, null);
 
     public RobotContainer() {
         DriveConstants.writeConstantsDashboard();
@@ -71,12 +69,10 @@ public class RobotContainer {
         RobotModeTriggers.disabled().whileTrue(
                 drivetrain.applyRequest(() -> idle).ignoringDisable(true));
 
-        // Camera test bindings. Uncomment the command you want to test.
-        // A approaches tag 20. B and Start approach the largest visible front tag.
-         joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, .8));
-         joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, .8));
-         joystick.button(3).whileTrue(new DriveToWall(drivetrain, laserCan, .3, Rotation2d.kZero));
-        // joystick.y().whileTrue(followMeCommand);
+        // A and B use pose-only tag alignment. X aligns to a nearby wall.
+        joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, .8));
+        joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, .8));
+        joystick.button(3).whileTrue(new DriveToWall(drivetrain, laserCan, .3, Rotation2d.kZero));
 
         // The set field centric forward
         joystick.button(5).onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
@@ -106,6 +102,11 @@ public class RobotContainer {
     private void configureLaserSimulation() {
         // The sensor faces forward, 35 cm ahead of the robot center.
         var mount = new Transform2d(0.35, 0, Rotation2d.kZero);
+        // Y exercises the full approach to the simulated blue hub, facing +X.
+        double gap = 0.30;
+        var goal = new Pose2d(4.022 - mount.getX() - gap, 4.035, Rotation2d.kZero);
+        joystick.y().whileTrue(new DriveToWall(drivetrain, laserCan, goal, gap));
+
         var sim = new LaserCanSimulation(mount);
         laserCan.setSimDistanceSupplier(() ->
             sim.getDistanceMeters(drivetrain.getSimulatedGroundTruthPose()), sim::hasFreshFrame);

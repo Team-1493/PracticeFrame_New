@@ -7,7 +7,12 @@ import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 public class DriveToVisibleTag extends DriveToPose {
     public DriveToVisibleTag(CommandSwerveDrivetrain drivetrain,
                              PhotonVisionSubsystem vision, double distanceMeters) {
+        this(drivetrain, vision, distanceMeters, null);
+    }
+
+    public DriveToVisibleTag(CommandSwerveDrivetrain drivetrain, PhotonVisionSubsystem vision,
+                             double distanceMeters, LaserAlignmentConfig laser) {
         super(drivetrain, () -> DriveToTag.goalForTag(
-            vision.getLargestFrontTagID(), distanceMeters), true);
+            vision.getLargestFrontTagID(), distanceMeters), Approach.ALIGNED, laser);
     }
 }

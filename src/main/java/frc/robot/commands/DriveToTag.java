@@ -11,7 +11,13 @@ import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 /** Approach a known field tag, even when it is outside the camera view. */
 public class DriveToTag extends DriveToPose {
     public DriveToTag(CommandSwerveDrivetrain drivetrain, int tagId, double distanceMeters) {
-        super(drivetrain, () -> goalForTag(tagId, distanceMeters), true);
+        this(drivetrain, tagId, distanceMeters, null);
+    }
+
+    /** distanceMeters is from the tag to the robot center. The laser config uses the sensor gap. */
+    public DriveToTag(CommandSwerveDrivetrain drivetrain, int tagId, double distanceMeters,
+                      LaserAlignmentConfig laser) {
+        super(drivetrain, () -> goalForTag(tagId, distanceMeters), Approach.ALIGNED, laser);
     }
 
     static Optional<Pose2d> goalForTag(int tagId, double distanceMeters) {
