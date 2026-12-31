@@ -12,6 +12,11 @@ import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
 public record LaserAlignmentConfig(
         LaserCanSubsystem sensor, double targetDistance, double handoffDistance,
         double tolerance, double maxSpeed) {
+    /** Default wall approach: 25 cm handoff, 1 cm tolerance, 0.5 m/s final speed. */
+    public LaserAlignmentConfig(LaserCanSubsystem sensor, double targetDistance) {
+        this(sensor, targetDistance, 0.25, 0.01, 0.5);
+    }
+
     public LaserAlignmentConfig {
         Objects.requireNonNull(sensor, "sensor");
         requirePositive(targetDistance, "targetDistance");

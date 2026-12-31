@@ -53,13 +53,7 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
     @Override
     public void periodic() {
         if (sensor instanceof MockLaserCan mock && simulatedDistance != null) {
-            double meters = simulatedDistance.getAsDouble();
-            long mm = Math.round(meters * 1000);
-            if (mm > 0 && mm <= Integer.MAX_VALUE) {
-                mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT, (int) mm, 0);
-            } else {
-                mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_OUT_OF_BOUNDS, 0, 0);
-            }
+            updateMockMeasurement(mock);
         }
         fresh = frameMonitor == null ? simulatedFresh.getAsBoolean() : frameMonitor.isFresh();
         var measurement = sensor.getMeasurement();
@@ -70,9 +64,18 @@ public class LaserCanSubsystem extends SubsystemBase implements AutoCloseable {
             distanceMeters = Double.NaN;
         }
 
-        SmartDashboard.putBoolean("LaserCAN/Fresh", Double.isFinite(getFreshDistanceMeters()));
+        SmartDashboard.putBoolean("LaserCAN/Fresh", hasFreshMeasurement());
         SmartDashboard.putBoolean("LaserCAN/Valid", hasValidMeasurement());
         SmartDashboard.putNumber("LaserCAN/DistanceMeters", distanceMeters);
+    }
+
+    private void updateMockMeasurement(MockLaserCan mock) {
+        long mm = Math.round(simulatedDistance.getAsDouble() * 1000);
+        if (mm > 0 && mm <= Integer.MAX_VALUE) {
+            mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_VALID_MEASUREMENT, (int) mm, 0);
+        } else {
+            mock.setMeasurementPartialSim(LaserCan.LASERCAN_STATUS_OUT_OF_BOUNDS, 0, 0);
+        }
     }
 
     /**

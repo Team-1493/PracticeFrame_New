@@ -31,7 +31,7 @@ class DriveToWallTest {
     @BeforeEach
     void setUp() {
         sensor = new LaserCanSubsystem();
-        controller = new PosePrecisionController(new LaserAlignmentConfig(sensor, 0.30, 0.25, 0.01, 0.5));
+        controller = new PosePrecisionController(new LaserAlignmentConfig(sensor, 0.30));
         sample(0.30, true);
     }
 
@@ -44,6 +44,12 @@ class DriveToWallTest {
     private void sample(double meters, boolean fresh) {
         sensor.setSimDistanceSupplier(() -> meters, () -> fresh);
         sensor.periodic();
+    }
+
+    @Test
+    void defaultLaserConfigMatchesOriginalWallSettings() {
+        assertEquals(new LaserAlignmentConfig(sensor, 0.30, 0.25, 0.01, 0.5),
+            new LaserAlignmentConfig(sensor, 0.30));
     }
 
     @Test

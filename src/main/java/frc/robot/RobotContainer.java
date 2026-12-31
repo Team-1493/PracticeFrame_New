@@ -21,18 +21,16 @@ import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-//import frc.robot.subsystems.LaserCanSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
-import frc.robot.commands.FollowMe;
 import frc.robot.constants.DriveConstants;
 import frc.robot.constants.HeadingControllerConstants;
 import frc.robot.constants.LimelightConstants;
 import frc.robot.commands.DriveToTag;
 import frc.robot.commands.DriveToVisibleTag;
 import frc.robot.commands.DriveToWall;
-import frc.robot.subsystems.LaserCan.LaserCanSim.*;
+import frc.robot.subsystems.LaserCan.LaserCanSim.FieldWalls;
+import frc.robot.subsystems.LaserCan.LaserCanSim.LaserCanSimulation;
 import frc.robot.subsystems.LaserCan.LaserCanSubsystem;
-
 
 public class RobotContainer {
 
@@ -43,17 +41,25 @@ public class RobotContainer {
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
     private final LaserCanSubsystem laserCan = new LaserCanSubsystem();
     private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem(drivetrain, drivetrain::addVisionMeasurement);
-    private final FollowMe followMeCommand = new FollowMe(drivetrain, vision);
 
     public RobotContainer() {
         DriveConstants.writeConstantsDashboard();
         LimelightConstants.writeConstantsDashboard();
         HeadingControllerConstants.writeConstantsDashboard();
-        if (RobotBase.isSimulation()) configureLaserSimulation();
         configureBindings();
     }
 
     private void configureBindings() {
+        // Y drives to the simulated blue hub. Register it first to preserve trigger priority.
+        if (RobotBase.isSimulation()) {
+            var mount = new Transform2d(0.35, 0, Rotation2d.kZero);
+            double gap = 0.30;
+            var goal = new Pose2d(FieldWalls.BLUE_HUB_FACE_X - mount.getX() - gap,
+                FieldWalls.BLUE_HUB_TARGET_Y, Rotation2d.kZero);
+            joystick.y().whileTrue(new DriveToWall(drivetrain, laserCan, goal, gap));
+            configureLaserSimulation(mount);
+        }
+
         // WPILib axes are forward, left, and counterclockwise positive.
         drivetrain.configureDefaultCommand(
                 () -> -joystick.getLeftY(), () -> -joystick.getLeftX(), () -> -joystick.getRightX());
@@ -70,17 +76,17 @@ public class RobotContainer {
                 drivetrain.applyRequest(() -> idle).ignoringDisable(true));
 
         // A and B use pose-only tag alignment. X aligns to a nearby wall.
-        joystick.button(1).whileTrue(new DriveToTag(drivetrain, 20, .8));
-        joystick.button(2).whileTrue(new DriveToVisibleTag(drivetrain, vision, .8));
-        joystick.button(3).whileTrue(new DriveToWall(drivetrain, laserCan, .3, Rotation2d.kZero));
+        joystick.a().whileTrue(new DriveToTag(drivetrain, 20, .8));
+        joystick.b().whileTrue(new DriveToVisibleTag(drivetrain, vision, .8));
+        joystick.x().whileTrue(new DriveToWall(drivetrain, laserCan, .3, Rotation2d.kZero));
 
-        // The set field centric forward
+        // Set field-centric forward.
         joystick.button(5).onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
 
         joystick.button(6).onTrue(drivetrain.runOnce(drivetrain::setSlow));
         joystick.button(6).onFalse(drivetrain.runOnce(drivetrain::setFast));
 
-        // Reset the robot pose to (0,0,0) 
+        // Reset the robot pose to (0,0,0)
         joystick.button(7).onTrue(Commands.runOnce(() -> {
             if (RobotBase.isSimulation()) {
                 drivetrain.resetSimulationPose(new Pose2d());
@@ -90,29 +96,15 @@ public class RobotContainer {
             drivetrain.resetHeadingControl();
         }));
 
-   
-        joystick.button(8).onTrue(new InstantCommand(()->updateConstants()));
-
-
-        drivetrain.registerTelemetry(logger::telemeterize);        
+        joystick.button(8).onTrue(new InstantCommand(this::updateConstants));
+        drivetrain.registerTelemetry(logger::telemeterize);
     }
 
-
-
-    private void configureLaserSimulation() {
-        // The sensor faces forward, 35 cm ahead of the robot center.
-        var mount = new Transform2d(0.35, 0, Rotation2d.kZero);
-        // Y exercises the full approach to the simulated blue hub, facing +X.
-        double gap = 0.30;
-        var goal = new Pose2d(4.022 - mount.getX() - gap, 4.035, Rotation2d.kZero);
-        joystick.y().whileTrue(new DriveToWall(drivetrain, laserCan, goal, gap));
-
+    private void configureLaserSimulation(Transform2d mount) {
         var sim = new LaserCanSimulation(mount);
         laserCan.setSimDistanceSupplier(() ->
             sim.getDistanceMeters(drivetrain.getSimulatedGroundTruthPose()), sim::hasFreshFrame);
     }
-
-
 
     public Command getAutonomousCommand() {
         // Simple drive forward auton
@@ -135,6 +127,5 @@ public class RobotContainer {
     private void updateConstants() {
         drivetrain.updateHeadingConstants();
         drivetrain.updateDriveConstants();
-        
-    }   
+    }
 }

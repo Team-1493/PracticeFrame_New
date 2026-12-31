@@ -34,7 +34,8 @@ public class DriveToPose extends SequentialCommandGroup {
     private static final double CONTROL_METERS = 0.25;
     private static final double PID_HANDOFF_METERS = 0.50;
     private static final double MIN_DIRECTION_SPEED_MPS = 0.10;
-    private static final double MAX_SPEED = 2.0;
+    private static final double PATH_MAX_SPEED = 2.0;
+    private static final double HANDOFF_LATERAL_METERS = 0.10;
 
     private final CommandSwerveDrivetrain drivetrain;
     private final Supplier<Optional<Pose2d>> goalSupplier;
@@ -70,43 +71,57 @@ public class DriveToPose extends SequentialCommandGroup {
     private Command buildApproach() {
         reachedGoal = false;
         var goal = goalSupplier.get().orElse(null);
-        if (goal == null) {
-            return Commands.run(this::stop, drivetrain).beforeStarting(this::stop);
-        }
+        if (goal == null) return holdStopped();
 
-        Command precision = new FunctionalCommand(
-            () -> startPrecision(goal), this::executePrecision, interrupted -> {
-                reachedGoal = !interrupted && controller.settled();
-                stop();
-            }, () -> controller.settled() || controller.failed(), drivetrain);
-
+        var precision = precisionCommand(goal);
         var state = drivetrain.getStateCopy();
-        boolean aligned = approach == Approach.ALIGNED;
-        if (approach == Approach.LASER_ONLY || !AutoBuilder.isConfigured()
-                || withinHandoff(state.Pose, goal) || (aligned && alreadyOnFinalSegment(state.Pose, goal))) {
-            return precision;
-        }
-
-        var path = approachPath(state.Pose, state.Speeds, goal, aligned);
-        Command follow = AutoBuilder.followPath(path);
-        // Aligned paths end at the handoff. Let them finish the approach curve.
-        if (!aligned) {
-            follow = follow.until(() -> withinHandoff(drivetrain.getState().Pose, goal));
-        }
-        return follow.andThen(precision).handleInterrupt(this::stop);
+        if (shouldSkipPath(state.Pose, goal)) return precision;
+        return followApproach(state.Pose, state.Speeds, goal).andThen(precision).handleInterrupt(this::stop);
     }
 
-    static boolean alreadyOnFinalSegment(Pose2d start, Pose2d target) {
-        var local = start.relativeTo(target);
+    private Command holdStopped() {
+        return Commands.run(this::stop, drivetrain).beforeStarting(this::stop);
+    }
+
+    private Command precisionCommand(Pose2d goal) {
+        return new FunctionalCommand(
+            () -> startPrecision(goal),
+            this::executePrecision,
+            interrupted -> {
+                reachedGoal = !interrupted && controller.settled();
+                stop();
+            },
+            () -> controller.settled() || controller.failed(),
+            drivetrain);
+    }
+
+    private Command followApproach(Pose2d pose, ChassisSpeeds speeds, Pose2d goal) {
+        boolean aligned = approach == Approach.ALIGNED;
+        var follow = AutoBuilder.followPath(approachPath(pose, speeds, goal, aligned));
+        // Aligned paths end at the handoff. Let them finish the approach curve.
+        if (aligned) return follow;
+        return follow.until(() -> withinHandoff(drivetrain.getState().Pose.relativeTo(goal)));
+    }
+
+    private boolean shouldSkipPath(Pose2d pose, Pose2d goal) {
+        if (approach == Approach.LASER_ONLY || !AutoBuilder.isConfigured()) return true;
+        return onFinalApproach(pose, goal, approach == Approach.ALIGNED);
+    }
+
+    static boolean onFinalApproach(Pose2d pose, Pose2d goal, boolean aligned) {
+        var local = pose.relativeTo(goal);
+        return withinHandoff(local) || (aligned && alreadyOnFinalSegment(local));
+    }
+
+    private static boolean alreadyOnFinalSegment(Pose2d local) {
         return Math.abs(local.getY()) <= PosePrecisionController.DISTANCE_TOLERANCE
             && local.getX() <= 0
             && local.getX() >= -(PID_HANDOFF_METERS + CONTROL_METERS);
     }
 
-    static boolean withinHandoff(Pose2d pose, Pose2d goal) {
-        var local = pose.relativeTo(goal);
+    private static boolean withinHandoff(Pose2d local) {
         // Signed distance lets an aligned robot correct overshoot without doubling back on a path.
-        return Math.abs(local.getY()) <= 0.10 && -local.getX() <= PID_HANDOFF_METERS;
+        return Math.abs(local.getY()) <= HANDOFF_LATERAL_METERS && -local.getX() <= PID_HANDOFF_METERS;
     }
 
     static PathPlannerPath approachPath(Pose2d start, ChassisSpeeds speeds, Pose2d target,
@@ -134,8 +149,8 @@ public class DriveToPose extends SequentialCommandGroup {
 
         // A null ideal state makes FollowPathCommand use measured chassis speeds and yaw.
         var path = new PathPlannerPath(waypoints,
-            new PathConstraints(MAX_SPEED, PosePrecisionController.PROFILE_ACCEL, PosePrecisionController.MAX_OMEGA,
-                PosePrecisionController.MAX_ALPHA),
+            new PathConstraints(PATH_MAX_SPEED, PosePrecisionController.PROFILE_ACCEL,
+                PosePrecisionController.MAX_OMEGA, PosePrecisionController.MAX_ALPHA),
             null, new GoalEndState(PosePrecisionController.MAX_SPEED, target.getRotation()));
         path.preventFlipping = true; // Both endpoints are already in field coordinates.
         return path;

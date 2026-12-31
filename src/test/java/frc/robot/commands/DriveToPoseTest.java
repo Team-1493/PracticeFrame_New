@@ -70,18 +70,20 @@ class DriveToPoseTest {
 
     @Test
     void alignedStartBetweenControlAndAnchorSkipsBacktracking() {
-        assertTrue(DriveToPose.alreadyOnFinalSegment(new Pose2d(4.75, 2, Rotation2d.kZero), target));
-        assertFalse(DriveToPose.alreadyOnFinalSegment(new Pose2d(4.75, 3, Rotation2d.kZero), target));
-        assertFalse(DriveToPose.alreadyOnFinalSegment(new Pose2d(6, 2, Rotation2d.kZero), target));
+        var aligned = new Pose2d(4.75, 2, Rotation2d.kZero);
+        assertTrue(DriveToPose.onFinalApproach(aligned, target, true));
+        assertFalse(DriveToPose.onFinalApproach(aligned, target, false));
+        assertFalse(DriveToPose.onFinalApproach(new Pose2d(4.75, 3, Rotation2d.kZero), target, true));
+        assertFalse(DriveToPose.onFinalApproach(new Pose2d(6, 2, Rotation2d.kZero), target, true));
     }
 
     @Test
     void handoffUsesSignedGoalCoordinatesIncludingOvershoot() {
         var goal = new Pose2d(2, 3, Rotation2d.kCCW_90deg);
-        assertTrue(DriveToPose.withinHandoff(new Pose2d(2.05, 2.6, Rotation2d.kZero), goal));
-        assertTrue(DriveToPose.withinHandoff(new Pose2d(2.05, 3.1, Rotation2d.kZero), goal));
-        assertFalse(DriveToPose.withinHandoff(new Pose2d(2.15, 3, Rotation2d.kZero), goal));
-        assertFalse(DriveToPose.withinHandoff(new Pose2d(2, 2.4, Rotation2d.kZero), goal));
+        assertTrue(DriveToPose.onFinalApproach(new Pose2d(2.05, 2.6, Rotation2d.kZero), goal, false));
+        assertTrue(DriveToPose.onFinalApproach(new Pose2d(2.05, 3.1, Rotation2d.kZero), goal, false));
+        assertFalse(DriveToPose.onFinalApproach(new Pose2d(2.15, 3, Rotation2d.kZero), goal, false));
+        assertFalse(DriveToPose.onFinalApproach(new Pose2d(2, 2.4, Rotation2d.kZero), goal, false));
     }
 
     @Test
